@@ -1,0 +1,133 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
+}
+
+enum AdminRole {
+  SUPER_ADMIN
+  STAFF
+}
+
+enum CapsuleStatus {
+  UNCLAIMED
+  ACTIVE
+  SUSPENDED
+}
+
+enum ThemeId {
+  EDITORIAL
+  SCRAPBOOK
+  VINYL
+  SWISS_Y2K
+  PASTEL_GLASS
+}
+
+enum AudioSourceType {
+  NONE
+  UPLOAD
+  SPOTIFY
+  YOUTUBE
+}
+
+model AdminUser {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  passwordHash String
+  role         AdminRole @default(SUPER_ADMIN)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model ActivationBatch {
+  id        String    @id @default(cuid())
+  batchCode String    @unique // Contoh: "BATCH-202612-01"
+  note      String?
+  quantity  Int
+  createdAt DateTime  @default(now())
+  capsules  Capsule[]
+}
+
+model Capsule {
+  id                String           @id @default(cuid())
+  nfcCode           String           @unique // Kode pendek permanen di chip NFC, mis: "x92kL"
+  subdomain         String?          @unique // Diisi pembeli saat klaim, mis: "raka-dina"
+  batchId           String?
+  batch             ActivationBatch? @relation(fields: [batchId], references: [id], onDelete: SetNull)
+
+  // Keamanan akses edit pemilik
+  pinHash           String
+  pinFailedAttempts Int              @default(0)
+  pinLockedUntil    DateTime?
+
+  // Status & Tema
+  status            CapsuleStatus    @default(UNCLAIMED)
+  themeId           ThemeId          @default(EDITORIAL)
+  colorPalette      String           @default("warm-taupe")
+
+  // Konten Hero & Identitas Acara
+  occasion          String           @default("Kenangan")
+  title             String           @default("Time Capsule")
+  subtitle          String?
+  eventDate         String?          // String fleksibel agar user bisa isi "12 Des 2026" / "Class of 2026"
+  location          String?
+  coverUrl          String?
+  coverObjectKey    String?
+
+  // Surat / Cerita
+  letterHeading     String?
+  letterBody        String?          @db.Text
+  letterSender      String?
+
+  // Audio
+  audioSourceType   AudioSourceType  @default(NONE)
+  audioUrl          String?
+  audioObjectKey    String?
+  audioTitle        String?
+  audioArtist       String?
+
+  // Pengaturan & Statistik
+  showGuestbook     Boolean          @default(true)
+  viewCount         Int              @default(0)
+  claimedAt         DateTime?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  mediaItems        MediaItem[]
+  wishes            Wish[]
+
+  @@index([status])
+  @@index([batchId])
+}
+
+model MediaItem {
+  id          String   @id @default(cuid())
+  capsuleId   String
+  capsule     Capsule  @relation(fields: [capsuleId], references: [id], onDelete: Cascade)
+  imageUrl    String
+  objectKey   String?  // Dipakai saat hapus file di Cloudflare R2
+  caption     String?
+  dateLabel   String?
+  storyBehind String?  @db.Text
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  @@index([capsuleId, sortOrder])
+}
+
+model Wish {
+  id         String   @id @default(cuid())
+  capsuleId  String
+  capsule    Capsule  @relation(fields: [capsuleId], references: [id], onDelete: Cascade)
+  senderName String
+  message    String   @db.Text
+  isHidden   Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  @@index([capsuleId, createdAt])
+}

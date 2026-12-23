@@ -1,0 +1,163 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-serif: var(--font-playfair), Georgia, serif;
+  --font-sans: var(--font-jakarta), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-space-mono), ui-monospace, monospace;
+  --font-hand: var(--font-caveat), cursive;
+  --font-outfit: var(--font-outfit), system-ui, sans-serif;
+  --font-grotesk: var(--font-space-grotesk), system-ui, sans-serif;
+  --font-inter: var(--font-inter), system-ui, sans-serif;
+  --font-quicksand: var(--font-quicksand), system-ui, sans-serif;
+  --font-dmsans: var(--font-dm-sans), system-ui, sans-serif;
+}
+
+:root {
+  --capsule-bg: #faf8f5;
+  --capsule-surface: #f2ede6;
+  --capsule-ink: #1a1a18;
+  --capsule-muted: #6b655e;
+  --capsule-accent: #8c7a6b;
+  --capsule-border: rgba(26, 26, 24, 0.12);
+}
+
+html {
+  background-color: var(--capsule-bg);
+  color: var(--capsule-ink);
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100dvh;
+  overflow-x: clip;
+  background-color: var(--capsule-bg);
+  color: var(--capsule-ink);
+  font-family: var(--font-sans);
+}
+
+/* Subtle paper grain overlay utility */
+.grain-surface {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 160px 160px;
+}
+
+/* Minimal scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+/* 3D Polaroid flip utilities */
+.card-scene {
+  perspective: 1200px;
+}
+
+.card-3d {
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+}
+
+.card-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* Scrapbook lined notebook paper */
+.lined-paper {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 29px,
+    var(--theme-border) 29px,
+    var(--theme-border) 30px
+  );
+  background-position: 0 8px;
+}
+
+/* Vinyl spin & reactive 3-bar waveform (transform-only 60fps) */
+@keyframes vinylSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.vinyl-spin {
+  animation: vinylSpin 14s linear infinite;
+}
+
+.vinyl-paused {
+  animation-play-state: paused;
+}
+
+@keyframes waveBar {
+  0%,
+  100% {
+    transform: scaleY(0.32);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.wave-bar {
+  transform-origin: bottom center;
+  animation: waveBar 0.9s ease-in-out infinite;
+}
+
+/* Pastel mesh slow drift (transform-only 60fps) */
+@keyframes meshDrift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(14px, -18px, 0) scale(1.08);
+  }
+}
+
+.mesh-drift {
+  animation: meshDrift 14s ease-in-out infinite;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(140, 122, 107, 0.35);
+}
+
+/* Mandatory Accessibility: prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Print QR Activation Cards Sheet */
+@media print {
+  body {
+    background: #ffffff !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .qr-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
