@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { ArrowDown } from "lucide-react";
@@ -23,6 +23,23 @@ export function EditorialPreloader({
   const overlayRef = useRef<HTMLDivElement | null>(null);
   const [dismissed, setDismissed] = useState(false);
   const [isOpening, setIsOpening] = useState(false);
+
+  // Kunci scroll halaman selama preloader belum dibuka
+  useEffect(() => {
+    if (dismissed) return;
+    const htmlEl = document.documentElement;
+    const bodyEl = document.body;
+    const prevHtmlOverflow = htmlEl.style.overflow;
+    const prevBodyOverflow = bodyEl.style.overflow;
+
+    htmlEl.style.overflow = "hidden";
+    bodyEl.style.overflow = "hidden";
+
+    return () => {
+      htmlEl.style.overflow = prevHtmlOverflow;
+      bodyEl.style.overflow = prevBodyOverflow;
+    };
+  }, [dismissed]);
 
   const { contextSafe } = useGSAP(
     () => {
@@ -83,7 +100,7 @@ export function EditorialPreloader({
     <div
       ref={overlayRef}
       style={{ clipPath: "inset(0 0 0% 0)" }}
-      className="fixed inset-0 z-50 mx-auto flex w-full max-w-[430px] flex-col justify-between bg-[var(--theme-bg)] px-7 py-10 text-[var(--theme-text)] lg:inset-y-8 lg:border lg:border-[var(--theme-border)]"
+      className="fixed inset-0 z-50 mx-auto flex w-full max-w-[430px] touch-none flex-col justify-between overscroll-none bg-[var(--theme-bg)] px-7 py-10 text-[var(--theme-text)] lg:border-x lg:border-[var(--theme-border)]"
     >
       <div className="preloader-stagger flex items-center justify-between border-b border-[var(--theme-border)] pb-4">
         <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--theme-accent)]">

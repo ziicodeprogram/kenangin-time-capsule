@@ -2,6 +2,9 @@ import { Suspense } from "react";
 import { CapsulesManager } from "@/components/admin/CapsulesManager";
 
 export default function AdminCapsulesPage() {
+  const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "localhost:3000";
+  const protocol = process.env.NEXT_PUBLIC_PROTOCOL || "http";
+
   return (
     <Suspense
       fallback={
@@ -10,7 +13,7 @@ export default function AdminCapsulesPage() {
         </div>
       }
     >
-      <CapsulesManager />
+      <CapsulesManager rootDomain={rootDomain} protocol={protocol} />
     </Suspense>
   );
 }

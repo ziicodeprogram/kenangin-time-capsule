@@ -1,8 +1,14 @@
-export function NoiseOverlay() {
+interface NoiseOverlayProps {
+  embedded?: boolean;
+}
+
+export function NoiseOverlay({ embedded = false }: NoiseOverlayProps) {
   return (
     <svg
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-50 h-full w-full opacity-[0.035]"
+      className={`pointer-events-none ${
+        embedded ? "absolute" : "fixed"
+      } inset-0 z-40 h-full w-full opacity-[0.035]`}
     >
       <filter id="capsule-noise-filter">
         <feTurbulence

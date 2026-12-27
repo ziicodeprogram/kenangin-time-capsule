@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getCapsuleSession } from "@/lib/auth";
+import { getAdminSession, getCapsuleSession } from "@/lib/auth";
 import {
   addMediaItemSchema,
   MAX_GALLERY_ITEMS,
@@ -12,11 +12,18 @@ interface RouteContext {
   params: Promise<{ id: string }>;
 }
 
+async function isAuthorizedForCapsule(capsuleId: string): Promise<boolean> {
+  const [adminSession, ownerSession] = await Promise.all([
+    getAdminSession(),
+    getCapsuleSession(),
+  ]);
+  return Boolean(adminSession) || Boolean(ownerSession && ownerSession.capsuleId === capsuleId);
+}
+
 export async function POST(req: NextRequest, context: RouteContext) {
-  const session = await getCapsuleSession();
   const { id } = await context.params;
 
-  if (!session || session.capsuleId !== id) {
+  if (!(await isAuthorizedForCapsule(id))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -56,10 +63,9 @@ export async function POST(req: NextRequest, context: RouteContext) {
 }
 
 export async function PATCH(req: NextRequest, context: RouteContext) {
-  const session = await getCapsuleSession();
   const { id } = await context.params;
 
-  if (!session || session.capsuleId !== id) {
+  if (!(await isAuthorizedForCapsule(id))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -103,10 +109,9 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
 }
 
 export async function DELETE(req: NextRequest, context: RouteContext) {
-  const session = await getCapsuleSession();
   const { id } = await context.params;
 
-  if (!session || session.capsuleId !== id) {
+  if (!(await isAuthorizedForCapsule(id))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

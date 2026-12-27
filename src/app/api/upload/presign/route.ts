@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { CapsuleStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { getCapsuleSession } from "@/lib/auth";
+import { getAdminSession, getCapsuleSession } from "@/lib/auth";
 import {
   MAX_GALLERY_ITEMS,
   presignUploadSchema,
@@ -12,13 +12,17 @@ import {
 } from "@/lib/cloudinary";
 
 export async function POST(req: NextRequest) {
-  // 1. Wajib terautentikasi cookie OWNER (capsule_session)
-  const session = await getCapsuleSession();
-  if (!session) {
+  // 1. Wajib terautentikasi cookie ADMIN (admin_session) atau OWNER (capsule_session)
+  const [adminSession, ownerSession] = await Promise.all([
+    getAdminSession(),
+    getCapsuleSession(),
+  ]);
+
+  if (!adminSession && !ownerSession) {
     return NextResponse.json(
       {
         error:
-          "Sesi pemilik kapsul tidak ditemukan. Silakan masuk dengan PIN terlebih dahulu.",
+          "Sesi tidak ditemukan. Silakan masuk sebagai Admin atau pemilik kapsul terlebih dahulu.",
       },
       { status: 401 }
     );
@@ -40,8 +44,8 @@ export async function POST(req: NextRequest) {
 
   const { capsuleId, purpose } = parsed.data;
 
-  // 3. Pastikan pemilik hanya bisa upload ke kapsul miliknya sendiri
-  if (session.capsuleId !== capsuleId) {
+  // 3. Jika bukan Admin, pastikan pemilik hanya bisa upload ke kapsul miliknya sendiri
+  if (!adminSession && ownerSession?.capsuleId !== capsuleId) {
     return NextResponse.json(
       { error: "Tidak memiliki izin mengunggah media ke kapsul ini." },
       { status: 403 }
@@ -64,7 +68,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Kapsul tidak ditemukan." }, { status: 404 });
   }
 
-  if (capsule.status === CapsuleStatus.SUSPENDED) {
+  if (!adminSession && capsule.status === CapsuleStatus.SUSPENDED) {
     return NextResponse.json(
       { error: "Kapsul ini sedang dinonaktifkan." },
       { status: 403 }

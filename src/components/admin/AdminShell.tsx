@@ -7,6 +7,7 @@ import {
   Layers,
   LayoutGrid,
   LogOut,
+  Palette,
   QrCode,
   Radio,
 } from "lucide-react";
@@ -20,8 +21,9 @@ interface AdminShellProps {
 
 const NAV_ITEMS = [
   { href: "/admin", label: "Ringkasan", icon: LayoutGrid, exact: true },
-  { href: "/admin/batches", label: "Batch NFC & QR", icon: QrCode, exact: false },
+  { href: "/admin/studio", label: "Studio Template", icon: Palette, exact: false },
   { href: "/admin/capsules", label: "Semua Kapsul", icon: Layers, exact: false },
+  { href: "/admin/batches", label: "Batch NFC & QR", icon: QrCode, exact: false },
 ];
 
 export function AdminShell({ admin, children }: AdminShellProps) {
@@ -107,7 +109,15 @@ export function AdminShell({ admin, children }: AdminShellProps) {
       </aside>
 
       {/* Main Content */}
-      <main className="min-w-0 px-5 py-7 md:px-10 md:py-10">{children}</main>
+      <main
+        className={`min-w-0 ${
+          pathname.includes("/studio") || pathname.includes("/edit")
+            ? "px-4 py-5 md:px-6 md:py-6"
+            : "px-5 py-7 md:px-10 md:py-10"
+        }`}
+      >
+        {children}
+      </main>
     </div>
   );
 }

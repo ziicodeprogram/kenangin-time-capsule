@@ -6,9 +6,14 @@ import { useRouter } from "next/navigation";
 import imageCompression from "browser-image-compression";
 import {
   ArrowDown,
+  ArrowLeft,
   ArrowUp,
+  Check,
   CheckCircle2,
+  Copy,
   ExternalLink,
+  Eye,
+  Globe,
   ImagePlus,
   Loader2,
   LogOut,
@@ -19,10 +24,17 @@ import {
   Trash2,
   Type,
   Upload,
+  X,
   XCircle,
 } from "lucide-react";
 import { THEME_LIST, THEME_REGISTRY } from "@/lib/themes";
-import type { AudioSourceTypeValue, ThemeIdType } from "@/types/capsule";
+import { getDummyCapsuleByTheme } from "@/lib/dummy-data";
+import type {
+  AudioSourceTypeValue,
+  CapsulePublicData,
+  ThemeIdType,
+} from "@/types/capsule";
+import { ThemeRenderer } from "@/components/themes/ThemeRenderer";
 
 export interface EditorMediaItem {
   id: string;
@@ -64,7 +76,12 @@ interface CapsuleEditorProps {
   initialCapsule: EditorCapsuleState;
   rootDomain: string;
   r2Enabled: boolean;
+  mode?: "owner" | "admin";
+  initialStatus?: "UNCLAIMED" | "ACTIVE" | "SUSPENDED";
+  protocol?: string;
 }
+
+const MAX_GALLERY = 15;
 
 type EditorTab = "identity" | "theme" | "letter" | "gallery" | "audio" | "settings";
 
@@ -72,11 +89,22 @@ export function CapsuleEditor({
   initialCapsule,
   rootDomain,
   r2Enabled,
+  mode = "owner",
+  initialStatus = "ACTIVE",
+  protocol = "http",
 }: CapsuleEditorProps) {
   const router = useRouter();
-  const [tab, setTab] = useState<EditorTab>("identity");
+  const isAdminMode = mode === "admin";
+  const [tab, setTab] = useState<EditorTab>(isAdminMode ? "theme" : "identity");
   const [form, setForm] = useState<EditorCapsuleState>(initialCapsule);
+  const [capsuleStatus, setCapsuleStatus] = useState<
+    "UNCLAIMED" | "ACTIVE" | "SUSPENDED"
+  >(initialStatus);
+  const [savedSubdomain, setSavedSubdomain] = useState(initialCapsule.subdomain);
+  const [copiedNfc, setCopiedNfc] = useState(false);
+  const [useSampleWhenEmpty, setUseSampleWhenEmpty] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [uploadingCover, setUploadingCover] = useState(false);
   const [uploadingGallery, setUploadingGallery] = useState(false);
   const [uploadingAudio, setUploadingAudio] = useState(false);
@@ -95,7 +123,7 @@ export function CapsuleEditor({
 
   useEffect(() => {
     const cleaned = form.subdomain.trim().toLowerCase();
-    if (!cleaned || cleaned === initialCapsule.subdomain) {
+    if (!cleaned || cleaned === savedSubdomain) {
       setSlugCheck({ state: "idle" });
       return;
     }
@@ -134,7 +162,7 @@ export function CapsuleEditor({
     }, 350);
 
     return () => clearTimeout(timer);
-  }, [form.subdomain, form.id, initialCapsule.subdomain, rootDomain]);
+  }, [form.subdomain, form.id, savedSubdomain, rootDomain]);
 
   async function uploadToR2(
     file: File,
@@ -269,8 +297,8 @@ export function CapsuleEditor({
   async function handleGalleryUpload(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (form.mediaItems.length >= 10) {
-      setErrorMessage("Maksimal 10 foto galeri per kapsul.");
+    if (form.mediaItems.length >= MAX_GALLERY) {
+      setErrorMessage(`Maksimal ${MAX_GALLERY} foto galeri per kapsul.`);
       return;
     }
 
@@ -449,45 +477,62 @@ export function CapsuleEditor({
     setErrorMessage(null);
     setStatusMessage(null);
 
-    if (
-      form.subdomain !== initialCapsule.subdomain &&
-      slugCheck.state === "unavailable"
-    ) {
+    const trimmedSubdomain = form.subdomain.trim().toLowerCase();
+    if (trimmedSubdomain !== savedSubdomain && slugCheck.state === "unavailable") {
       setErrorMessage(slugCheck.message || "Subdomain baru tidak tersedia.");
       setSaving(false);
       return;
     }
 
     try {
+      const payload: Record<string, unknown> = {
+        themeId: form.themeId,
+        colorPalette: form.colorPalette,
+        occasion: form.occasion.trim(),
+        title: form.title.trim(),
+        subtitle: form.subtitle.trim() || null,
+        eventDate: form.eventDate.trim() || null,
+        location: form.location.trim() || null,
+        coverUrl: form.coverUrl.trim() || null,
+        coverObjectKey: form.coverObjectKey,
+        letterHeading: form.letterHeading.trim() || null,
+        letterBody: form.letterBody.trim() || null,
+        letterSender: form.letterSender.trim() || null,
+        audioSourceType: form.audioSourceType,
+        audioUrl: form.audioUrl.trim() || null,
+        audioObjectKey: form.audioObjectKey,
+        audioTitle: form.audioTitle.trim() || null,
+        audioArtist: form.audioArtist.trim() || null,
+        showGuestbook: form.showGuestbook,
+      };
+
+      if (trimmedSubdomain) {
+        payload.subdomain = trimmedSubdomain;
+      } else if (isAdminMode) {
+        payload.subdomain = null;
+      }
+
+      if (isAdminMode) {
+        payload.status =
+          capsuleStatus === "UNCLAIMED" && trimmedSubdomain
+            ? "ACTIVE"
+            : capsuleStatus;
+      }
+
       const res = await fetch(`/api/capsules/${form.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          subdomain: form.subdomain.trim().toLowerCase(),
-          themeId: form.themeId,
-          colorPalette: form.colorPalette,
-          occasion: form.occasion.trim(),
-          title: form.title.trim(),
-          subtitle: form.subtitle.trim() || null,
-          eventDate: form.eventDate.trim() || null,
-          location: form.location.trim() || null,
-          coverUrl: form.coverUrl.trim() || null,
-          coverObjectKey: form.coverObjectKey,
-          letterHeading: form.letterHeading.trim() || null,
-          letterBody: form.letterBody.trim() || null,
-          letterSender: form.letterSender.trim() || null,
-          audioSourceType: form.audioSourceType,
-          audioUrl: form.audioUrl.trim() || null,
-          audioObjectKey: form.audioObjectKey,
-          audioTitle: form.audioTitle.trim() || null,
-          audioArtist: form.audioArtist.trim() || null,
-          showGuestbook: form.showGuestbook,
-        }),
+        body: JSON.stringify(payload),
       });
 
       const data = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
+        capsule?: {
+          subdomain: string | null;
+          status: "UNCLAIMED" | "ACTIVE" | "SUSPENDED";
+        };
         newEditUrl?: string;
+        newPublicUrl?: string;
         error?: string;
       };
 
@@ -496,18 +541,34 @@ export function CapsuleEditor({
         return;
       }
 
-      if (data.newEditUrl) {
+      if (!isAdminMode && data.newEditUrl) {
         window.location.href = data.newEditUrl;
         return;
       }
 
-      setStatusMessage("Semua perubahan berhasil disimpan.");
+      if (data.capsule) {
+        setSavedSubdomain(data.capsule.subdomain || "");
+        setCapsuleStatus(data.capsule.status);
+      }
+
+      setStatusMessage(
+        data.newPublicUrl
+          ? `Semua perubahan tersimpan! Halaman aktif di ${data.newPublicUrl}`
+          : "Semua perubahan berhasil disimpan."
+      );
       router.refresh();
     } catch {
       setErrorMessage("Koneksi gagal saat menyimpan perubahan.");
     } finally {
       setSaving(false);
     }
+  }
+
+  async function handleCopyNfcLink() {
+    const nfcUrl = `${protocol}://${rootDomain}/t/${form.nfcCode}`;
+    await navigator.clipboard.writeText(nfcUrl);
+    setCopiedNfc(true);
+    setTimeout(() => setCopiedNfc(false), 2000);
   }
 
   async function handleLogout() {
@@ -518,46 +579,182 @@ export function CapsuleEditor({
 
   const currentTheme = THEME_REGISTRY[form.themeId];
 
-  const TABS: Array<{ id: EditorTab; label: string; icon: typeof Type }> = [
-    { id: "identity", label: "Sampul", icon: Type },
-    { id: "theme", label: "Tema", icon: Palette },
-    { id: "letter", label: "Surat", icon: Type },
-    { id: "gallery", label: `Galeri (${form.mediaItems.length}/10)`, icon: ImagePlus },
-    { id: "audio", label: "Audio", icon: Music },
-    { id: "settings", label: "Setelan", icon: Settings },
-  ];
+  const TABS: Array<{ id: EditorTab; label: string; icon: typeof Type }> = isAdminMode
+    ? [
+        { id: "theme", label: "Template & Warna", icon: Palette },
+        { id: "identity", label: "Subdomain & Sampul", icon: Type },
+        { id: "gallery", label: `Galeri (${form.mediaItems.length}/${MAX_GALLERY})`, icon: ImagePlus },
+        { id: "letter", label: "Surat", icon: Type },
+        { id: "audio", label: "Audio", icon: Music },
+        { id: "settings", label: "Setelan", icon: Settings },
+      ]
+    : [
+        { id: "identity", label: "Sampul", icon: Type },
+        { id: "theme", label: "Tema", icon: Palette },
+        { id: "letter", label: "Surat", icon: Type },
+        { id: "gallery", label: `Galeri (${form.mediaItems.length}/${MAX_GALLERY})`, icon: ImagePlus },
+        { id: "audio", label: "Audio", icon: Music },
+        { id: "settings", label: "Setelan", icon: Settings },
+      ];
+
+  const publicSiteUrl = savedSubdomain
+    ? `${protocol}://${savedSubdomain}.${rootDomain}`
+    : null;
+
+  const samplePreset = getDummyCapsuleByTheme(form.themeId, form.colorPalette);
+  const livePreviewData: CapsulePublicData = {
+    id: form.id,
+    subdomain: form.subdomain || "preview",
+    themeId: form.themeId,
+    colorPalette: form.colorPalette,
+    occasion: form.occasion || samplePreset.occasion,
+    title: form.title || samplePreset.title,
+    subtitle:
+      form.subtitle || (useSampleWhenEmpty ? samplePreset.subtitle : null),
+    eventDate:
+      form.eventDate || (useSampleWhenEmpty ? samplePreset.eventDate : null),
+    location:
+      form.location || (useSampleWhenEmpty ? samplePreset.location : null),
+    coverUrl:
+      form.coverUrl || (useSampleWhenEmpty ? samplePreset.coverUrl : null),
+    letterHeading:
+      form.letterHeading ||
+      (useSampleWhenEmpty ? samplePreset.letterHeading : null),
+    letterBody:
+      form.letterBody || (useSampleWhenEmpty ? samplePreset.letterBody : null),
+    letterSender:
+      form.letterSender ||
+      (useSampleWhenEmpty ? samplePreset.letterSender : null),
+    audioSourceType: form.audioSourceType,
+    audioUrl: form.audioUrl || null,
+    audioTitle: form.audioTitle || null,
+    audioArtist: form.audioArtist || null,
+    showGuestbook: form.showGuestbook,
+    mediaItems:
+      form.mediaItems.length > 0
+        ? form.mediaItems.map((m) => ({
+            id: m.id,
+            imageUrl: m.imageUrl,
+            caption: m.caption || null,
+            dateLabel: m.dateLabel || null,
+            storyBehind: m.storyBehind || null,
+          }))
+        : useSampleWhenEmpty
+        ? samplePreset.mediaItems
+        : [],
+    wishes: useSampleWhenEmpty ? samplePreset.wishes : [],
+  };
 
   return (
-    <div className="min-h-dvh bg-[#EDE8E0] pb-24 lg:py-8">
-      <div className="mx-auto min-h-dvh w-full max-w-[680px] border-x border-[var(--capsule-border)] bg-[var(--capsule-bg)] lg:min-h-0 lg:border">
+    <div
+      className={
+        isAdminMode
+          ? "pb-24"
+          : "min-h-dvh bg-[#EDE8E0] pb-24 lg:py-8"
+      }
+    >
+      <div
+        className={
+          isAdminMode
+            ? "mx-auto w-full max-w-[1320px] xl:grid xl:grid-cols-[1fr_410px] xl:items-start xl:gap-6"
+            : ""
+        }
+      >
+      <div
+        className={
+          isAdminMode
+            ? "w-full border border-[var(--capsule-border)] bg-[var(--capsule-bg)]"
+            : "mx-auto min-h-dvh w-full max-w-[680px] border-x border-[var(--capsule-border)] bg-[var(--capsule-bg)] lg:min-h-0 lg:border"
+        }
+      >
         {/* Top Header */}
         <header className="sticky top-0 z-30 border-b border-[var(--capsule-border)] bg-[var(--capsule-bg)]/95 px-5 py-4 backdrop-blur-md">
+          {isAdminMode && (
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--capsule-border)] pb-3">
+              <Link
+                href="/admin/capsules"
+                className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--capsule-muted)] hover:text-[var(--capsule-ink)]"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Kembali ke Semua Kapsul
+              </Link>
+              <button
+                type="button"
+                onClick={handleCopyNfcLink}
+                className="inline-flex items-center gap-1.5 border border-[var(--capsule-border)] bg-[var(--capsule-surface)] px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--capsule-ink)] hover:border-[var(--capsule-ink)]"
+              >
+                {copiedNfc ? (
+                  <>
+                    <Check className="h-3 w-3 text-[#2E462B]" />
+                    Link NFC Disalin!
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3 w-3" />
+                    Salin Link NFC (/t/{form.nfcCode})
+                  </>
+                )}
+              </button>
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--capsule-accent)]">
-                Editor Kapsul · {form.nfcCode}
+                {isAdminMode ? "Admin Editor Kapsul" : "Editor Kapsul"} · {form.nfcCode}
+                {isAdminMode && ` · ${capsuleStatus}`}
               </p>
               <h1 className="font-serif text-xl text-[var(--capsule-ink)]">
-                {form.subdomain}.{rootDomain}
+                {form.subdomain
+                  ? `${form.subdomain}.${rootDomain}`
+                  : "Subdomain belum diatur"}
               </h1>
             </div>
 
             <div className="flex items-center gap-2">
-              <Link
-                href="/"
-                className="inline-flex items-center gap-1.5 border border-[var(--capsule-border)] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--capsule-ink)] hover:border-[var(--capsule-ink)]"
-              >
-                Lihat Halaman
-                <ExternalLink className="h-3 w-3" />
-              </Link>
               <button
                 type="button"
-                onClick={handleLogout}
-                title="Keluar dari mode edit"
-                className="border border-[var(--capsule-border)] p-1.5 text-[var(--capsule-muted)] hover:border-[var(--capsule-ink)] hover:text-[var(--capsule-ink)]"
+                onClick={() => setPreviewOpen(true)}
+                className="inline-flex items-center gap-1.5 border border-[var(--capsule-ink)] bg-[var(--capsule-surface)] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--capsule-ink)] hover:bg-[var(--capsule-ink)] hover:text-[var(--capsule-bg)]"
               >
-                <LogOut className="h-3.5 w-3.5" strokeWidth={1.6} />
+                <Eye className="h-3 w-3" />
+                Live Preview
               </button>
+              {isAdminMode ? (
+                publicSiteUrl ? (
+                  <a
+                    href={publicSiteUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 border border-[var(--capsule-border)] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--capsule-ink)] hover:border-[var(--capsule-ink)]"
+                  >
+                    Buka Halaman
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                ) : (
+                  <span className="border border-dashed border-[var(--capsule-border)] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--capsule-muted)]">
+                    Isi Subdomain Dulu
+                  </span>
+                )
+              ) : (
+                <>
+                  <Link
+                    href="/"
+                    className="inline-flex items-center gap-1.5 border border-[var(--capsule-border)] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--capsule-ink)] hover:border-[var(--capsule-ink)]"
+                  >
+                    Lihat Halaman
+                    <ExternalLink className="h-3 w-3" />
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    title="Keluar dari mode edit"
+                    className="border border-[var(--capsule-border)] p-1.5 text-[var(--capsule-muted)] hover:border-[var(--capsule-ink)] hover:text-[var(--capsule-ink)]"
+                  >
+                    <LogOut className="h-3.5 w-3.5" strokeWidth={1.6} />
+                  </button>
+                </>
+              )}
             </div>
           </div>
 
@@ -604,6 +801,76 @@ export function CapsuleEditor({
           {/* TAB 1: IDENTITAS & SAMPUL */}
           {tab === "identity" && (
             <div className="space-y-5">
+              {/* Panel Khusus Admin: Atur Subdomain & Status Langsung di Awal */}
+              {isAdminMode && (
+                <div className="grid gap-4 border border-[var(--capsule-accent)]/40 bg-[var(--capsule-surface)]/75 p-4 sm:grid-cols-[1fr_180px]">
+                  <div>
+                    <label className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--capsule-accent)]">
+                      <Globe className="h-3 w-3" />
+                      Alamat Subdomain Pembeli
+                    </label>
+                    <div className="mt-1.5 flex items-stretch border border-[var(--capsule-border)] bg-[var(--capsule-bg)]">
+                      <input
+                        type="text"
+                        maxLength={30}
+                        value={form.subdomain}
+                        onChange={(e) =>
+                          setForm({
+                            ...form,
+                            subdomain: e.target.value
+                              .toLowerCase()
+                              .replace(/[^a-z0-9-]/g, ""),
+                          })
+                        }
+                        placeholder="raka-dina"
+                        className="min-w-0 flex-1 bg-transparent px-3 py-2 font-mono text-sm outline-none"
+                      />
+                      <span className="flex items-center border-l border-[var(--capsule-border)] px-2.5 font-mono text-[11px] text-[var(--capsule-muted)]">
+                        .{rootDomain}
+                      </span>
+                    </div>
+                    <div className="mt-1.5 min-h-[16px]">
+                      {slugCheck.state === "checking" && (
+                        <p className="font-mono text-[10px] text-[var(--capsule-muted)]">
+                          Memeriksa ketersediaan...
+                        </p>
+                      )}
+                      {slugCheck.state === "available" && (
+                        <p className="inline-flex items-center gap-1 font-mono text-[10px] text-[#2E462B]">
+                          <CheckCircle2 className="h-3 w-3" />
+                          {slugCheck.message}
+                        </p>
+                      )}
+                      {slugCheck.state === "unavailable" && (
+                        <p className="inline-flex items-center gap-1 font-mono text-[10px] text-[#8C2618]">
+                          <XCircle className="h-3 w-3" />
+                          {slugCheck.message}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--capsule-muted)]">
+                      Status Kapsul
+                    </label>
+                    <select
+                      value={capsuleStatus}
+                      onChange={(e) =>
+                        setCapsuleStatus(
+                          e.target.value as "UNCLAIMED" | "ACTIVE" | "SUSPENDED"
+                        )
+                      }
+                      className="mt-1.5 w-full border border-[var(--capsule-border)] bg-[var(--capsule-bg)] px-3 py-2 font-mono text-xs outline-none focus:border-[var(--capsule-ink)]"
+                    >
+                      <option value="ACTIVE">ACTIVE (Tayang)</option>
+                      <option value="UNCLAIMED">UNCLAIMED (Belum Diklaim)</option>
+                      <option value="SUSPENDED">SUSPENDED (Nonaktif)</option>
+                    </select>
+                  </div>
+                </div>
+              )}
+
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label className="block font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--capsule-muted)]">
@@ -875,22 +1142,22 @@ export function CapsuleEditor({
             </div>
           )}
 
-          {/* TAB 4: GALERI FOTO (MAKS 10) */}
+          {/* TAB 4: GALERI FOTO */}
           {tab === "gallery" && (
             <div className="space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3 border border-[var(--capsule-border)] bg-[var(--capsule-surface)]/45 p-4">
                 <div>
                   <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--capsule-muted)]">
-                    Kuota Galeri: {form.mediaItems.length} / 10 Foto
+                    Kuota Galeri: {form.mediaItems.length} / {MAX_GALLERY} Foto
                   </p>
                   <p className="mt-1 text-xs text-[var(--capsule-muted)]">
-                    Foto otomatis dikompres sebelum diunggah agar cepat dibuka di HP.
+                    Foto otomatis dikompres sebelum diunggah ke Cloudinary agar cepat dibuka di HP.
                   </p>
                 </div>
 
                 <label
                   className={`inline-flex items-center gap-2 border border-[var(--capsule-ink)] bg-[var(--capsule-ink)] px-3.5 py-2 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--capsule-bg)] ${
-                    form.mediaItems.length >= 10 || uploadingGallery
+                    form.mediaItems.length >= MAX_GALLERY || uploadingGallery
                       ? "pointer-events-none opacity-45"
                       : "cursor-pointer"
                   }`}
@@ -905,14 +1172,14 @@ export function CapsuleEditor({
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
                     onChange={handleGalleryUpload}
-                    disabled={form.mediaItems.length >= 10 || uploadingGallery}
+                    disabled={form.mediaItems.length >= MAX_GALLERY || uploadingGallery}
                     className="hidden"
                   />
                 </label>
               </div>
 
-              {/* Fallback tambah URL HTTPS jika R2 belum diisi */}
-              {!r2Enabled && form.mediaItems.length < 10 && (
+              {/* Tambah URL HTTPS (selalu tersedia di Admin Mode, atau fallback saat storage belum aktif) */}
+              {(isAdminMode || !r2Enabled) && form.mediaItems.length < MAX_GALLERY && (
                 <form
                   onSubmit={handleAddManualGalleryUrl}
                   className="grid gap-2 border border-dashed border-[var(--capsule-border)] p-3.5 sm:grid-cols-[1fr_160px_auto]"
@@ -1249,10 +1516,16 @@ export function CapsuleEditor({
         </div>
 
         {/* Sticky Bottom Save Bar */}
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--capsule-border)] bg-[var(--capsule-bg)]/95 px-5 py-3.5 backdrop-blur-md">
+        <div
+          className={
+            isAdminMode
+              ? "sticky bottom-0 z-30 border-t border-[var(--capsule-border)] bg-[var(--capsule-bg)]/95 px-5 py-3.5 backdrop-blur-md"
+              : "fixed inset-x-0 bottom-0 z-30 border-t border-[var(--capsule-border)] bg-[var(--capsule-bg)]/95 px-5 py-3.5 backdrop-blur-md"
+          }
+        >
           <div className="mx-auto flex max-w-[640px] items-center justify-between gap-3">
             <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--capsule-muted)]">
-              Tema: {form.themeId} · {form.colorPalette}
+              Tema: {currentTheme.name} · {form.colorPalette}
             </span>
             <button
               type="button"
@@ -1270,6 +1543,78 @@ export function CapsuleEditor({
           </div>
         </div>
       </div>
+
+      {/* Real-Time Split-Screen Live Mobile Preview (khusus Admin Desktop xl:) */}
+      {isAdminMode && (
+        <aside className="hidden xl:sticky xl:top-6 xl:block">
+          <div className="border border-[var(--capsule-border)] bg-[#E6E0D6] p-3.5 shadow-sm">
+            <div className="mb-2.5 flex items-center justify-between gap-2 font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--capsule-muted)]">
+              <span className="font-bold text-[var(--capsule-ink)]">
+                Live Preview HP · {currentTheme.name}
+              </span>
+              <label className="inline-flex cursor-pointer items-center gap-1.5 text-[9px] text-[var(--capsule-ink)]">
+                <input
+                  type="checkbox"
+                  checked={useSampleWhenEmpty}
+                  onChange={(e) => setUseSampleWhenEmpty(e.target.checked)}
+                  className="h-3.5 w-3.5 accent-[var(--capsule-ink)]"
+                />
+                Contoh jika kosong
+              </label>
+            </div>
+
+            <div className="h-[calc(100dvh-135px)] overflow-y-auto border border-black/15 bg-white shadow-2xl">
+              <ThemeRenderer
+                key={`${form.themeId}-${form.colorPalette}`}
+                data={livePreviewData}
+                isDemo
+                embedded
+              />
+            </div>
+          </div>
+        </aside>
+      )}
+      </div>
+
+      {/* Live Preview Overlay Modal */}
+      {previewOpen && (
+        <div className="fixed inset-0 z-50 flex flex-col bg-black/75 backdrop-blur-sm">
+          <div className="flex items-center justify-between border-b border-white/15 bg-[#161514] px-5 py-3 text-white">
+            <span className="font-mono text-[11px] uppercase tracking-[0.16em]">
+              Live Preview · {currentTheme.name} ({form.colorPalette})
+            </span>
+            <div className="flex items-center gap-3">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 font-mono text-[10px] text-white/80">
+                <input
+                  type="checkbox"
+                  checked={useSampleWhenEmpty}
+                  onChange={(e) => setUseSampleWhenEmpty(e.target.checked)}
+                  className="h-3.5 w-3.5 accent-white"
+                />
+                Contoh jika kosong
+              </label>
+              <button
+                type="button"
+                onClick={() => setPreviewOpen(false)}
+                className="inline-flex items-center gap-1.5 border border-white/25 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.14em] hover:border-white"
+              >
+                <X className="h-3.5 w-3.5" />
+                Tutup Preview
+              </button>
+            </div>
+          </div>
+          <div className="flex-1 overflow-y-auto px-4 py-6">
+            <div className="mx-auto max-w-[430px] overflow-hidden border border-white/15 shadow-2xl">
+              <ThemeRenderer
+                key={`${form.themeId}-${form.colorPalette}`}
+                data={livePreviewData}
+                isDemo
+                embedded
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

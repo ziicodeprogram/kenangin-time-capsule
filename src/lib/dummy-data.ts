@@ -68,7 +68,70 @@ const DEMO_PRESETS: Record<ThemeIdType, CapsulePublicData> = {
         caption: "Babak baru di penghujung tahun",
         dateLabel: "12 DES 2026",
         storyBehind:
-          "Hari di mana semua kenangan ini akhirnya punya tempat tetap di balik satu chip NFC.",
+          "Hari di mana semua kenangan ini akhirnya punya tempat tetap di balik satu lampu akrilik NFC.",
+      },
+      {
+        id: "ed-m6",
+        imageUrl:
+          "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1000&q=80",
+        caption: "Angin pagi di pantai selatan",
+        dateLabel: "14 FEB 2025",
+        storyBehind:
+          "Berjalan tanpa alas kaki sambil menyimpan janji sederhana untuk kembali setiap tahun.",
+      },
+      {
+        id: "ed-m7",
+        imageUrl:
+          "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1000&q=80",
+        caption: "Makan malam lilin pertama",
+        dateLabel: "22 AGU 2025",
+        storyBehind:
+          "Masakan rumahan sederhana yang terasa lebih istimewa dari restoran mana pun.",
+      },
+      {
+        id: "ed-m8",
+        imageUrl:
+          "https://images.unsplash.com/photo-1506869640319-fe1a24fd76dc?auto=format&fit=crop&w=1000&q=80",
+        caption: "Langit senja di bukit timur",
+        dateLabel: "05 OKT 2025",
+        storyBehind:
+          "Tidak banyak bicara, hanya duduk tenang menunggu lampu-lampu kota menyala satu per satu.",
+      },
+      {
+        id: "ed-m9",
+        imageUrl:
+          "https://images.unsplash.com/photo-1519671482749-fd09be7ccebf?auto=format&fit=crop&w=1000&q=80",
+        caption: "Malam perayaan tahun ketiga",
+        dateLabel: "11 DES 2026",
+        storyBehind:
+          "Tawa kecil dan doa yang sama seperti hari pertama kita bertemu.",
+      },
+      {
+        id: "ed-m10",
+        imageUrl:
+          "https://images.unsplash.com/photo-1511632765486-a01980e01a18?auto=format&fit=crop&w=1000&q=80",
+        caption: "Kopi sore di sudut jalan",
+        dateLabel: "18 JAN 2026",
+        storyBehind:
+          "Obrolan ringan yang selalu selesai lebih lambat dari rencana awal.",
+      },
+      {
+        id: "ed-m11",
+        imageUrl:
+          "https://images.unsplash.com/photo-1528605248644-14dd04022da1?auto=format&fit=crop&w=1000&q=80",
+        caption: "Meja makan penuh cerita",
+        dateLabel: "04 APR 2026",
+        storyBehind:
+          "Merayakan pencapaian kecil yang ternyata paling berarti untuk kita.",
+      },
+      {
+        id: "ed-m12",
+        imageUrl:
+          "https://images.unsplash.com/photo-1491438590914-bc09fcaaf77a?auto=format&fit=crop&w=1000&q=80",
+        caption: "Tawa paling jujur tahun ini",
+        dateLabel: "29 AGU 2026",
+        storyBehind:
+          "Frame favorit yang selalu jadi pengingat kenapa perjalanan ini layak dijaga.",
       },
     ],
     wishes: [
@@ -101,7 +164,7 @@ const DEMO_PRESETS: Record<ThemeIdType, CapsulePublicData> = {
     eventDate: "22 Agustus 2026",
     location: "Kampus Ganesha, Bandung",
     coverUrl:
-      "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1200&q=85",
+      "https://images.unsplash.com/photo-1523580494863-6f3031224c94?auto=format&fit=crop&w=1200&q=85",
     letterHeading: "Buat kalian yang selalu bilang 'gas bentar doang',",
     letterBody:
       "Rasanya baru kemarin kita bingung cari ruang kelas semester satu, sekarang semuanya sudah pakai toga masing-masing.\n\nKalau nanti kota dan jam kerja kita mulai berbeda, simpan gantungan kunci ini di tas kerja kalian. Kapan pun kangen nongkrong sampai warung tutup, tap saja — semua wajah konyol kita masih ada di sini.",
@@ -147,6 +210,96 @@ const DEMO_PRESETS: Record<ThemeIdType, CapsulePublicData> = {
         dateLabel: "22 AGU 2026",
         storyBehind:
           "Janji kumpul ulang 5 tahun lagi di tempat yang sama, tidak boleh ada yang absen!",
+      },
+      {
+        id: "sc-m5",
+        imageUrl:
+          "https://images.unsplash.com/photo-1511632765486-a01980e01a18?auto=format&fit=crop&w=1000&q=80",
+        caption: "Nongkrong habis hujan di warkop",
+        dateLabel: "09 MAR 2025",
+        storyBehind:
+          "Mie instan telur setengah matang dan diskusi panjang soal masa depan yang belum jelas.",
+      },
+      {
+        id: "sc-m6",
+        imageUrl:
+          "https://images.unsplash.com/photo-1506869640319-fe1a24fd76dc?auto=format&fit=crop&w=1000&q=80",
+        caption: "Golden hour di atap parkiran",
+        dateLabel: "27 MEI 2025",
+        storyBehind:
+          "Spot rahasia kita tiap selesai ujian akhir semester sambil lihat lampu kota mulai menyala.",
+      },
+      {
+        id: "sc-m7",
+        imageUrl:
+          "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1000&q=80",
+        caption: "Begadang revisi bab empat",
+        dateLabel: "14 JUN 2026",
+        storyBehind:
+          "Laptop panas, kopi dingin, tapi entah kenapa jadi malam paling berkesan sepanjang kuliah.",
+      },
+      {
+        id: "sc-m8",
+        imageUrl:
+          "https://images.unsplash.com/photo-1519671482749-fd09be7ccebf?auto=format&fit=crop&w=1000&q=80",
+        caption: "Malam perpisahan sebelum berpencar",
+        dateLabel: "23 AGU 2026",
+        storyBehind:
+          "Semua menandatangani kaus putih dan berjanji membawa pulang cerita sukses masing-masing.",
+      },
+      {
+        id: "sc-m9",
+        imageUrl:
+          "https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?auto=format&fit=crop&w=1000&q=80",
+        caption: "Konser kampus malam minggu",
+        dateLabel: "15 FEB 2025",
+        storyBehind:
+          "Suara habis karena ikut nyanyi paling keras di barisan tengah sampai lampu panggung padam.",
+      },
+      {
+        id: "sc-m10",
+        imageUrl:
+          "https://images.unsplash.com/photo-1528605248644-14dd04022da1?auto=format&fit=crop&w=1000&q=80",
+        caption: "Makan malam patungan akhir bulan",
+        dateLabel: "29 APR 2025",
+        storyBehind:
+          "Satu meja kecil, delapan piring, dan candaan receh yang selalu bikin lupa capek.",
+      },
+      {
+        id: "sc-m11",
+        imageUrl:
+          "https://images.unsplash.com/photo-1491438590914-bc09fcaaf77a?auto=format&fit=crop&w=1000&q=80",
+        caption: "Tawa lepas habis kelas pagi",
+        dateLabel: "19 SEP 2025",
+        storyBehind:
+          "Dosen mendadak membatalkan kuis — momen paling damai di sepanjang semester tujuh.",
+      },
+      {
+        id: "sc-m12",
+        imageUrl:
+          "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1000&q=80",
+        caption: "Matahari pagi di bibir pantai",
+        dateLabel: "19 JAN 2026",
+        storyBehind:
+          "Tidak ada yang jadi bangun kesiangan waktu dengar suara ombak jam setengah enam pagi.",
+      },
+      {
+        id: "sc-m13",
+        imageUrl:
+          "https://images.unsplash.com/photo-1515169067868-5387ec356754?auto=format&fit=crop&w=1000&q=80",
+        caption: "Foto booth berempat di mall",
+        dateLabel: "03 MEI 2026",
+        storyBehind:
+          "Pose tidak ada yang kompak sama sekali, tapi justru itu yang paling sering kita pasang jadi wallpaper.",
+      },
+      {
+        id: "sc-m14",
+        imageUrl:
+          "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1000&q=80",
+        caption: "Kopi & camilan wajib tiap rapat",
+        dateLabel: "28 JUL 2026",
+        storyBehind:
+          "Rapat acara selesai dalam 20 menit, sisanya dua jam cuma buat cerita dan habiskan cemilan.",
       },
     ],
     wishes: [
@@ -224,6 +377,78 @@ const DEMO_PRESETS: Record<ThemeIdType, CapsulePublicData> = {
         storyBehind:
           "Tiket pulang sudah disimpan di kalender. Hitung mundur tinggal 42 hari lagi.",
       },
+      {
+        id: "vn-m5",
+        imageUrl:
+          "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1000&q=80",
+        caption: "Neon kota jam sebelas malam",
+        dateLabel: "TRACK 05",
+        storyBehind:
+          "Mengelilingi jalanan kota sambil memutar satu album dari awal sampai akhir tanpa skip.",
+      },
+      {
+        id: "vn-m6",
+        imageUrl:
+          "https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?auto=format&fit=crop&w=1000&q=80",
+        caption: "Encore lagu penutup",
+        dateLabel: "TRACK 06",
+        storyBehind:
+          "Suara penonton yang ikut bernyanyi masih terasa jelas tiap kali lagu ini terputar.",
+      },
+      {
+        id: "vn-m7",
+        imageUrl:
+          "https://images.unsplash.com/photo-1519671482749-fd09be7ccebf?auto=format&fit=crop&w=1000&q=80",
+        caption: "Kembang api & zona waktu",
+        dateLabel: "TRACK 07",
+        storyBehind:
+          "Merayakan pergantian tahun dua kali — satu di waktumu, satu lagi di waktuku.",
+      },
+      {
+        id: "vn-m8",
+        imageUrl:
+          "https://images.unsplash.com/photo-1506869640319-fe1a24fd76dc?auto=format&fit=crop&w=1000&q=80",
+        caption: "Siluet senja sebelum terbang",
+        dateLabel: "TRACK 08",
+        storyBehind:
+          "Foto terakhir yang diambil sebelum jarak memisahkan kita beberapa bulan ke depan.",
+      },
+      {
+        id: "vn-m9",
+        imageUrl:
+          "https://images.unsplash.com/photo-1511632765486-a01980e01a18?auto=format&fit=crop&w=1000&q=80",
+        caption: "Hidden Track · Pulang",
+        dateLabel: "BONUS",
+        storyBehind:
+          "Track rahasia untuk hari di mana kita akhirnya tidak perlu menghitung selisih jam lagi.",
+      },
+      {
+        id: "vn-m10",
+        imageUrl:
+          "https://images.unsplash.com/photo-1515169067868-5387ec356754?auto=format&fit=crop&w=1000&q=80",
+        caption: "Lampu panggung & kaset lama",
+        dateLabel: "SIDE B · 01",
+        storyBehind:
+          "Potongan malam di mana suara bass dan tawa kita menyatu di ruangan kecil.",
+      },
+      {
+        id: "vn-m11",
+        imageUrl:
+          "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1000&q=80",
+        caption: "Pagi tenang di tepi laut",
+        dateLabel: "SIDE B · 02",
+        storyBehind:
+          "Rekaman suara ombak yang sering kamu putar ulang saat sulit tidur.",
+      },
+      {
+        id: "vn-m12",
+        imageUrl:
+          "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1000&q=80",
+        caption: "Outro · Sampai Bertemu Lagi",
+        dateLabel: "OUTRO",
+        storyBehind:
+          "Lagu penutup piringan ini — awal dari halaman baru saat kita di kota yang sama.",
+      },
     ],
     wishes: [
       {
@@ -290,6 +515,70 @@ const DEMO_PRESETS: Record<ThemeIdType, CapsulePublicData> = {
         dateLabel: "2026.07",
         storyBehind: "Seluruh angkatan berkumpul merayakan proyek akhir masing-masing.",
       },
+      {
+        id: "sw-m5",
+        imageUrl:
+          "https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?auto=format&fit=crop&w=1000&q=80",
+        caption: "FRAME 05 // STUDIO CETAK",
+        dateLabel: "2024.10",
+        storyBehind: "Malam eksperimen sablon & risograph untuk katalog tahunan angkatan.",
+      },
+      {
+        id: "sw-m6",
+        imageUrl:
+          "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1000&q=80",
+        caption: "FRAME 06 // BRAINSTORMING",
+        dateLabel: "2025.02",
+        storyBehind: "Satu papan penuh sticky note dan lima versi poster yang direvisi ulang.",
+      },
+      {
+        id: "sw-m7",
+        imageUrl:
+          "https://images.unsplash.com/photo-1515169067868-5387ec356754?auto=format&fit=crop&w=1000&q=80",
+        caption: "FRAME 07 // PHOTOBOOTH",
+        dateLabel: "2025.08",
+        storyBehind: "Dokumentasi bebas di sela-sela gladi bersih malam apresiasi.",
+      },
+      {
+        id: "sw-m8",
+        imageUrl:
+          "https://images.unsplash.com/photo-1523580494863-6f3031224c94?auto=format&fit=crop&w=1000&q=80",
+        caption: "FRAME 08 // GRADUATION",
+        dateLabel: "2026.08",
+        storyBehind: "Arsip resmi penutup perjalanan empat tahun di satu gedung yang sama.",
+      },
+      {
+        id: "sw-m9",
+        imageUrl:
+          "https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?auto=format&fit=crop&w=1000&q=80",
+        caption: "FRAME 09 // AFTERPARTY",
+        dateLabel: "2026.08",
+        storyBehind: "Musik, lampu sorot, dan perayaan terakhir sebelum berpencar ke kota masing-masing.",
+      },
+      {
+        id: "sw-m10",
+        imageUrl:
+          "https://images.unsplash.com/photo-1528605248644-14dd04022da1?auto=format&fit=crop&w=1000&q=80",
+        caption: "FRAME 10 // RECAP DINNER",
+        dateLabel: "2025.05",
+        storyBehind: "Evaluasi pameran berubah jadi makan malam panjang penuh ide liar untuk proyek berikutnya.",
+      },
+      {
+        id: "sw-m11",
+        imageUrl:
+          "https://images.unsplash.com/photo-1543269865-cbf427effbad?auto=format&fit=crop&w=1000&q=80",
+        caption: "FRAME 11 // FIELD TRIP",
+        dateLabel: "2024.12",
+        storyBehind: "Riset lapangan di luar kota yang berakhir dengan dua rol film habis sebelum sore.",
+      },
+      {
+        id: "sw-m12",
+        imageUrl:
+          "https://images.unsplash.com/photo-1506869640319-fe1a24fd76dc?auto=format&fit=crop&w=1000&q=80",
+        caption: "FRAME 12 // ROOFTOP ARCHIVE",
+        dateLabel: "2026.08",
+        storyBehind: "Lampu kota Bandung dari atap gedung studio — penutup resmi arsip angkatan 2026.",
+      },
     ],
     wishes: [
       {
@@ -303,64 +592,147 @@ const DEMO_PRESETS: Record<ThemeIdType, CapsulePublicData> = {
 
   PASTEL_GLASS: {
     id: "demo-pastel-glass",
-    subdomain: "naya-seventeen",
+    subdomain: "happy-birthday-naya",
     themeId: "PASTEL_GLASS",
-    colorPalette: "blush-rose",
-    occasion: "Sweet Seventeen",
-    title: "Chapter 17 · Naya",
-    subtitle:
-      "Seventeen candles, soft mornings, and every little wish from the people who love you.",
-    eventDate: "17 Oktober 2026",
-    location: "Jakarta Selatan",
+    colorPalette: "mint-gingham",
+    occasion: "Happy Birthday · My Love",
+    title: "Happy Birthday my love",
+    subtitle: "How my life turned after you — setiap detik terasa lebih hangat sejak kamu hadir.",
+    eventDate: "SEPTEMBER 2026",
+    location: "Untuk Kamu yang Paling Istimewa",
     coverUrl:
-      "https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=1200&q=85",
-    letterHeading: "Selamat datang di usia tujuh belas,",
+      "https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?auto=format&fit=crop&w=1200&q=85",
+    letterHeading: "Happy Birthday Beautiful,",
     letterBody:
-      "Semoga tahun ini membawa banyak pagi yang hangat, tawa yang ringan, dan keberanian untuk mengejar semua mimpi kecil yang sering kamu ceritakan.\n\nSemua bunga bisa layu, tapi ucapan dan foto dari orang-orang terdekatmu akan selalu tersimpan rapi di dalam gantungan kunci ini.",
-    letterSender: "Mama, Papa & Sahabatmu",
+      "Selamat ulang tahun untuk orang yang paling sering membuat hari-hari biasa terasa seperti film favorit.\n\nDari kencan pertama kita yang masih canggung, perjalanan pertama yang penuh tawa, sampai nonton film sambil rebutan popcorn — semuanya aku simpan rapi di balik lampu akrilik ini.\n\nSemoga di usia baru ini, semua langkahmu selalu ringan, hatimu selalu tenang, dan kita terus menulis halaman-halaman baru bersama.",
+    letterSender: "Yang selalu memilihmu",
     audioSourceType: "SPOTIFY",
     audioUrl: "https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT",
-    audioTitle: "Golden Hour Wishes",
-    audioArtist: "Naya's 17th Playlist",
+    audioTitle: "Perfect — Birthday Side A",
+    audioArtist: "Our Favorite Song",
     showGuestbook: true,
     mediaItems: [
       {
         id: "pg-m1",
         imageUrl:
-          "https://images.unsplash.com/photo-1526047932273-341f2a7631f9?auto=format&fit=crop&w=1000&q=80",
-        caption: "Buket pagi sebelum acara dimulai",
-        dateLabel: "17 OKT 2026",
-        storyBehind: "Kejutan pertama jam 7 pagi di depan kamar dengan kue stroberi favorit.",
+          "https://images.unsplash.com/photo-1522673607200-164d1b6ce486?auto=format&fit=crop&w=1000&q=80",
+        caption: "Our first Date",
+        dateLabel: "MARET 2025",
+        storyBehind:
+          "Beberapa pertemuan terasa spesial bukan karena tempatnya, melainkan karena kita lupa waktu saat bicara berdua.",
       },
       {
         id: "pg-m2",
         imageUrl:
-          "https://images.unsplash.com/photo-1530103862676-de8c9debad1d?auto=format&fit=crop&w=1000&q=80",
-        caption: "Meja makan malam bersama sahabat",
-        dateLabel: "17 OKT 2026",
-        storyBehind: "Semua orang datang tepat waktu dan membawa surat kecil tulisan tangan.",
+          "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1000&q=80",
+        caption: "First trip",
+        dateLabel: "AGUSTUS 2025",
+        storyBehind:
+          "Perjalanan pertama kita dipenuhi pemandangan indah, petualangan kecil, dan tawa yang ingin selalu kita ulang.",
       },
       {
         id: "pg-m3",
         imageUrl:
-          "https://images.unsplash.com/photo-1464349095431-e9a21285b5f3?auto=format&fit=crop&w=1000&q=80",
-        caption: "Tujuh belas lilin dan satu harapan",
-        dateLabel: "17 OKT 2026",
-        storyBehind: "Momen paling tenang sebelum foto bareng keluarga besar.",
+          "https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=1000&q=80",
+        caption: "Our first movie",
+        dateLabel: "JANUARI 2026",
+        storyBehind:
+          "Momen sederhana duduk bersebelahan sambil berbagi satu kotak popcorn — kenangan kecil yang bikin hari biasa terasa ajaib.",
+      },
+      {
+        id: "pg-m4",
+        imageUrl:
+          "https://images.unsplash.com/photo-1529636798458-92182e662485?auto=format&fit=crop&w=1000&q=80",
+        caption: "Golden hour together",
+        dateLabel: "SEPTEMBER 2026",
+        storyBehind:
+          "Sore menjelang ulang tahunmu, saat aku sadar betapa beruntungnya aku punya kamu di sampingku.",
+      },
+      {
+        id: "pg-m5",
+        imageUrl:
+          "https://images.unsplash.com/photo-1520854221256-17451cc331bf?auto=format&fit=crop&w=1000&q=80",
+        caption: "Dinner pertama yang rapi",
+        dateLabel: "APRIL 2025",
+        storyBehind:
+          "Kamu dandan cantik banget, aku malah lupa reservasi. Akhirnya makan di warung tenda dan justru itu yang paling berkesan.",
+      },
+      {
+        id: "pg-m6",
+        imageUrl:
+          "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1000&q=80",
+        caption: "Pantai & sunrise",
+        dateLabel: "JUNI 2025",
+        storyBehind:
+          "Bangun jam empat pagi cuma buat lihat matahari terbit bareng. Ngantuk, tapi worth it.",
+      },
+      {
+        id: "pg-m7",
+        imageUrl:
+          "https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?auto=format&fit=crop&w=1000&q=80",
+        caption: "Konser pertama berdua",
+        dateLabel: "OKTOBER 2025",
+        storyBehind:
+          "Suara kita habis karena nyanyi lagu favorit paling kencang di barisan tengah.",
+      },
+      {
+        id: "pg-m8",
+        imageUrl:
+          "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1000&q=80",
+        caption: "Masak bareng (gagal)",
+        dateLabel: "DESEMBER 2025",
+        storyBehind:
+          "Rencananya pasta, jadinya gosong. Kita ketawa sampai sakit perut lalu pesan martabak.",
+      },
+      {
+        id: "pg-m9",
+        imageUrl:
+          "https://images.unsplash.com/photo-1515169067868-5387ec356754?auto=format&fit=crop&w=1000&q=80",
+        caption: "Photobox berdua",
+        dateLabel: "FEBRUARI 2026",
+        storyBehind:
+          "Empat pose, nggak ada satu pun yang kompak. Tapi foto ini yang selalu aku simpan di dompet.",
+      },
+      {
+        id: "pg-m10",
+        imageUrl:
+          "https://images.unsplash.com/photo-1506869640319-fe1a24fd76dc?auto=format&fit=crop&w=1000&q=80",
+        caption: "Lampu kota dari rooftop",
+        dateLabel: "MEI 2026",
+        storyBehind:
+          "Malam itu kita ngobrolin mimpi-mimpi besar sambil lihat lampu kota menyala satu per satu.",
+      },
+      {
+        id: "pg-m11",
+        imageUrl:
+          "https://images.unsplash.com/photo-1511632765486-a01980e01a18?auto=format&fit=crop&w=1000&q=80",
+        caption: "Ngopi sore habis hujan",
+        dateLabel: "JULI 2026",
+        storyBehind:
+          "Hujan deras bikin kita terjebak di kafe kecil, dan dua jam terasa seperti lima menit.",
+      },
+      {
+        id: "pg-m12",
+        imageUrl:
+          "https://images.unsplash.com/photo-1519671482749-fd09be7ccebf?auto=format&fit=crop&w=1000&q=80",
+        caption: "Malam sebelum ulang tahunmu",
+        dateLabel: "SEPTEMBER 2026",
+        storyBehind:
+          "Aku diam-diam menyiapkan lampu akrilik ini sambil berharap kamu tersenyum lebar saat membukanya.",
       },
     ],
     wishes: [
       {
         id: "pg-w1",
         senderName: "Clarissa",
-        message: "Happy sweet 17 Naya! Stay kind, bright, and always happy ya!",
-        createdAt: "2026-10-17T18:45:00.000Z",
+        message: "Happy birthday!! Gemes banget websitenya ada kupu-kupu dan bunga mekarnya!",
+        createdAt: "2026-09-17T18:45:00.000Z",
       },
       {
         id: "pg-w2",
-        senderName: "Tante Rina",
-        message: "Barakallah fii umrik Naya sayang, semoga tercapai semua cita-citanya.",
-        createdAt: "2026-10-17T19:15:00.000Z",
+        senderName: "Dimas",
+        message: "Langgeng terus kalian berdua, kado lampu Spotify NFC-nya kreatif parah!",
+        createdAt: "2026-09-17T19:15:00.000Z",
       },
     ],
   },

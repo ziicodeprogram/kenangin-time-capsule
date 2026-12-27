@@ -105,7 +105,7 @@ export const adminUpdateCapsuleSchema = z.object({
 
 export const MAX_IMAGE_BYTES = 3 * 1024 * 1024; // 3 MB
 export const MAX_AUDIO_BYTES = 8 * 1024 * 1024; // 8 MB
-export const MAX_GALLERY_ITEMS = 10;
+export const MAX_GALLERY_ITEMS = 15;
 
 export const ALLOWED_IMAGE_MIME_TO_EXT: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -203,7 +203,11 @@ const optionalNullableHttpsUrl = z
   .transform((val) => (val === "" ? null : val));
 
 export const ownerUpdateCapsuleSchema = z.object({
-  subdomain: subdomainSchema.optional(),
+  subdomain: z
+    .union([subdomainSchema, z.literal(""), z.null()])
+    .optional()
+    .transform((val) => (val === "" ? null : val)),
+  status: z.enum(["UNCLAIMED", "ACTIVE", "SUSPENDED"]).optional(),
   themeId: themeIdEnum.optional(),
   colorPalette: z.string().trim().min(2).max(40).optional(),
   occasion: z.string().trim().min(1).max(60).optional(),
@@ -219,6 +223,33 @@ export const ownerUpdateCapsuleSchema = z.object({
   audioSourceType: audioSourceEnum.optional(),
   audioUrl: optionalNullableHttpsUrl,
   audioObjectKey: z.string().trim().max(300).nullable().optional(),
+  audioTitle: z.string().trim().max(80).nullable().optional(),
+  audioArtist: z.string().trim().max(80).nullable().optional(),
+  showGuestbook: z.boolean().optional(),
+});
+
+export const adminCreateCapsuleSchema = z.object({
+  title: z.string().trim().min(1, "Judul kapsul wajib diisi.").max(100),
+  occasion: z.string().trim().min(1).max(60).default("Kenangan"),
+  subdomain: z
+    .union([subdomainSchema, z.literal(""), z.null()])
+    .optional()
+    .transform((val) => (val === "" ? null : val)),
+  themeId: themeIdEnum.default("EDITORIAL"),
+  colorPalette: z.string().trim().min(2).max(40).optional(),
+  customPin: z
+    .union([pinSchema, z.literal(""), z.null()])
+    .optional()
+    .transform((val) => (val === "" ? null : val)),
+  subtitle: z.string().trim().max(220).nullable().optional(),
+  eventDate: z.string().trim().max(60).nullable().optional(),
+  location: z.string().trim().max(80).nullable().optional(),
+  coverUrl: optionalNullableHttpsUrl,
+  letterHeading: z.string().trim().max(120).nullable().optional(),
+  letterBody: z.string().trim().max(5000).nullable().optional(),
+  letterSender: z.string().trim().max(60).nullable().optional(),
+  audioSourceType: audioSourceEnum.optional(),
+  audioUrl: optionalNullableHttpsUrl,
   audioTitle: z.string().trim().max(80).nullable().optional(),
   audioArtist: z.string().trim().max(80).nullable().optional(),
   showGuestbook: z.boolean().optional(),

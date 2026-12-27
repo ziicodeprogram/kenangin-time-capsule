@@ -13,13 +13,14 @@ export async function generateMetadata({
   params,
 }: DemoPageProps): Promise<Metadata> {
   const { themeId } = await params;
-  const normalized = themeId.toUpperCase();
+  const raw = themeId.toUpperCase();
+  const normalized = raw === "BIRTHDAY" ? "PASTEL_GLASS" : raw;
   if (!isThemeId(normalized)) {
     return { title: "Demo Tidak Ditemukan · Time Capsule NFC" };
   }
   const theme = THEME_REGISTRY[normalized];
   return {
-    title: `Demo Tema ${theme.name} · Digital Time Capsule NFC`,
+    title: `Demo Tema ${theme.name} · Kenangin NFC`,
     description: `${theme.tagline} Cocok untuk ${theme.bestFor}.`,
   };
 }
@@ -30,7 +31,8 @@ export default async function ThemeDemoPage({
 }: DemoPageProps) {
   const { themeId } = await params;
   const { palette } = await searchParams;
-  const normalized = themeId.toUpperCase();
+  const raw = themeId.toUpperCase();
+  const normalized = raw === "BIRTHDAY" ? "PASTEL_GLASS" : raw;
 
   if (!isThemeId(normalized)) {
     notFound();

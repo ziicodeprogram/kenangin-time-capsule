@@ -4,6 +4,7 @@ import {
   DM_Sans,
   Inter,
   Outfit,
+  Pinyon_Script,
   Playfair_Display,
   Plus_Jakarta_Sans,
   Quicksand,
@@ -67,6 +68,13 @@ const dmSans = DM_Sans({
   display: "swap",
 });
 
+const pinyonScript = Pinyon_Script({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-pinyon",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: "Digital Time Capsule NFC — Kado Fisik dengan Ruang Kenangan Digital",
   description:
@@ -97,6 +105,7 @@ export default function RootLayout({
         inter.variable,
         quicksand.variable,
         dmSans.variable,
+        pinyonScript.variable,
       ].join(" ")}
     >
       <body className="grain-surface antialiased selection:bg-[#8C7A6B]/25 selection:text-[#1A1A18]">

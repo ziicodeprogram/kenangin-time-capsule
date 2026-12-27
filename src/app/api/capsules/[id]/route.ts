@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getCapsuleSession } from "@/lib/auth";
+import { getAdminSession, getCapsuleSession } from "@/lib/auth";
 import { ownerUpdateCapsuleSchema } from "@/lib/validators";
 import { deleteCloudinaryObject } from "@/lib/cloudinary";
 import { getThemePalette } from "@/lib/themes";
@@ -10,10 +10,13 @@ interface RouteContext {
 }
 
 export async function GET(_req: NextRequest, context: RouteContext) {
-  const session = await getCapsuleSession();
+  const [adminSession, ownerSession] = await Promise.all([
+    getAdminSession(),
+    getCapsuleSession(),
+  ]);
   const { id } = await context.params;
 
-  if (!session || session.capsuleId !== id) {
+  if (!adminSession && (!ownerSession || ownerSession.capsuleId !== id)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -79,10 +82,14 @@ export async function GET(_req: NextRequest, context: RouteContext) {
 }
 
 export async function PATCH(req: NextRequest, context: RouteContext) {
-  const session = await getCapsuleSession();
+  const [adminSession, ownerSession] = await Promise.all([
+    getAdminSession(),
+    getCapsuleSession(),
+  ]);
   const { id } = await context.params;
 
-  if (!session || session.capsuleId !== id) {
+  const isAdmin = Boolean(adminSession);
+  if (!isAdmin && (!ownerSession || ownerSession.capsuleId !== id)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -101,6 +108,8 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
     select: {
       id: true,
       subdomain: true,
+      status: true,
+      claimedAt: true,
       themeId: true,
       colorPalette: true,
       coverObjectKey: true,
@@ -114,7 +123,15 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
 
   const input = parsed.data;
 
-  // Validasi keunikan subdomain jika berubah
+  // Pemilik biasa tidak boleh mengosongkan subdomain yang sudah aktif
+  if (!isAdmin && input.subdomain === null) {
+    return NextResponse.json(
+      { error: "Subdomain tidak boleh dikosongkan." },
+      { status: 400 }
+    );
+  }
+
+  // Validasi keunikan subdomain jika berubah dan tidak null
   if (input.subdomain && input.subdomain !== existing.subdomain) {
     const conflict = await prisma.capsule.findUnique({
       where: { subdomain: input.subdomain },
@@ -128,6 +145,16 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
     }
   }
 
+  // Jika Admin mengisi subdomain pada kapsul UNCLAIMED tanpa mengubah status manual, aktifkan otomatis
+  let nextStatus = isAdmin ? input.status : undefined;
+  let nextClaimedAt: Date | undefined;
+  if (isAdmin && !nextStatus && existing.status === "UNCLAIMED" && input.subdomain) {
+    nextStatus = "ACTIVE";
+    nextClaimedAt = existing.claimedAt ?? new Date();
+  } else if (isAdmin && nextStatus === "ACTIVE" && !existing.claimedAt) {
+    nextClaimedAt = new Date();
+  }
+
   const nextThemeId = input.themeId ?? existing.themeId;
   const nextPalette =
     input.colorPalette !== undefined || input.themeId !== undefined
@@ -138,6 +165,8 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
     where: { id },
     data: {
       ...(input.subdomain !== undefined ? { subdomain: input.subdomain } : {}),
+      ...(nextStatus !== undefined ? { status: nextStatus } : {}),
+      ...(nextClaimedAt !== undefined ? { claimedAt: nextClaimedAt } : {}),
       ...(input.themeId !== undefined ? { themeId: input.themeId } : {}),
       ...(nextPalette !== undefined ? { colorPalette: nextPalette } : {}),
       ...(input.occasion !== undefined ? { occasion: input.occasion } : {}),
@@ -172,6 +201,7 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
     select: {
       id: true,
       subdomain: true,
+      status: true,
       themeId: true,
       colorPalette: true,
       updatedAt: true,
@@ -206,9 +236,13 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
       ...updated,
       updatedAt: updated.updatedAt.toISOString(),
     },
-    ...(subdomainChanged && updated.subdomain
+    ...(subdomainChanged && updated.subdomain && !isAdmin
       ? {
           newEditUrl: `${protocol}://${updated.subdomain}.${rootDomain}/edit`,
+          newPublicUrl: `${protocol}://${updated.subdomain}.${rootDomain}`,
+        }
+      : updated.subdomain
+      ? {
           newPublicUrl: `${protocol}://${updated.subdomain}.${rootDomain}`,
         }
       : {}),

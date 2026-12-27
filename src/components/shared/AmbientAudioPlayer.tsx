@@ -18,6 +18,7 @@ interface AmbientAudioPlayerProps {
   audioUrl: string | null;
   audioTitle: string | null;
   audioArtist: string | null;
+  embedded?: boolean;
 }
 
 function getSafeEmbedUrl(
@@ -64,7 +65,7 @@ export const AmbientAudioPlayer = forwardRef<
   AmbientAudioHandle,
   AmbientAudioPlayerProps
 >(function AmbientAudioPlayer(
-  { sourceType, audioUrl, audioTitle, audioArtist },
+  { sourceType, audioUrl, audioTitle, audioArtist, embedded = false },
   ref
 ) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -129,7 +130,13 @@ export const AmbientAudioPlayer = forwardRef<
       )}
 
       {/* Floating minimal audio pill inside mobile viewport */}
-      <div className="fixed bottom-4 left-1/2 z-40 w-full max-w-[430px] -translate-x-1/2 px-4 pointer-events-none">
+      <div
+        className={
+          embedded
+            ? "pointer-events-none sticky bottom-3 z-30 w-full px-4 pb-2"
+            : "pointer-events-none fixed bottom-4 left-1/2 z-40 w-full max-w-[430px] -translate-x-1/2 px-4"
+        }
+      >
         <div className="flex justify-end">
           <button
             type="button"
@@ -167,7 +174,13 @@ export const AmbientAudioPlayer = forwardRef<
 
       {/* Mini Embed Sheet untuk Spotify / YouTube — hanya dimuat saat user ketuk */}
       {embedOpen && embedUrl && (
-        <div className="fixed inset-x-0 bottom-16 z-40 mx-auto w-full max-w-[430px] px-4">
+        <div
+          className={
+            embedded
+              ? "sticky bottom-14 z-30 w-full px-4 pb-2"
+              : "fixed inset-x-0 bottom-16 z-40 mx-auto w-full max-w-[430px] px-4"
+          }
+        >
           <div className="border border-[var(--theme-border)] bg-[var(--theme-bg)] p-3 shadow-lg">
             <div className="mb-2 flex items-center justify-between">
               <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--theme-muted)]">

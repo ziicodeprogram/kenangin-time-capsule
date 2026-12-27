@@ -1,19 +1,27 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
+  ArrowRight,
   Ban,
   Check,
   CheckCircle2,
   Copy,
+  ExternalLink,
+  ImagePlus,
   KeyRound,
   Loader2,
   Pencil,
+  Plus,
   Search,
   Trash2,
   X,
+  XCircle,
 } from "lucide-react";
+import { THEME_LIST, THEME_REGISTRY } from "@/lib/themes";
+import type { ThemeIdType } from "@/types/capsule";
 
 interface CapsuleRow {
   id: string;
@@ -38,7 +46,15 @@ interface BatchOption {
   batchCode: string;
 }
 
-export function CapsulesManager() {
+interface CapsulesManagerProps {
+  rootDomain?: string;
+  protocol?: string;
+}
+
+export function CapsulesManager({
+  rootDomain = "localhost:3000",
+  protocol = "http",
+}: CapsulesManagerProps) {
   const searchParams = useSearchParams();
   const initialBatchId = searchParams.get("batchId") || "";
 
@@ -54,6 +70,31 @@ export function CapsulesManager() {
   const [loading, setLoading] = useState(true);
   const [actionError, setActionError] = useState<string | null>(null);
 
+  // Modal Buat Kapsul Baru
+  const [createOpen, setCreateOpen] = useState(false);
+  const [createTitle, setCreateTitle] = useState("");
+  const [createOccasion, setCreateOccasion] = useState("Ulang Tahun");
+  const [createSubdomain, setCreateSubdomain] = useState("");
+  const [createThemeId, setCreateThemeId] = useState<ThemeIdType>("PASTEL_GLASS");
+  const [createPalette, setCreatePalette] = useState<string>(
+    THEME_REGISTRY.PASTEL_GLASS.defaultPalette
+  );
+  const [createPin, setCreatePin] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
+  const [createSlugStatus, setCreateSlugStatus] = useState<{
+    state: "idle" | "checking" | "available" | "unavailable";
+    message?: string;
+  }>({ state: "idle" });
+  const [createdResult, setCreatedResult] = useState<{
+    id: string;
+    nfcCode: string;
+    subdomain: string | null;
+    pin: string;
+    nfcUrl: string;
+    publicUrl: string | null;
+  } | null>(null);
+
   // Modal Reset PIN (sekali lihat)
   const [resetPinResult, setResetPinResult] = useState<{
     nfcCode: string;
@@ -61,8 +102,9 @@ export function CapsulesManager() {
     pin: string;
   } | null>(null);
   const [copiedPin, setCopiedPin] = useState(false);
+  const [copiedField, setCopiedField] = useState<string | null>(null);
 
-  // Modal Edit Subdomain / Status
+  // Modal Quick Edit Subdomain / Status
   const [editingCapsule, setEditingCapsule] = useState<CapsuleRow | null>(null);
   const [editSubdomain, setEditSubdomain] = useState("");
   const [editStatus, setEditStatus] = useState<"UNCLAIMED" | "ACTIVE" | "SUSPENDED">("ACTIVE");
@@ -105,6 +147,112 @@ export function CapsulesManager() {
   useEffect(() => {
     void fetchCapsules();
   }, [fetchCapsules]);
+
+  // Real-time subdomain availability check di Modal Buat Kapsul Baru
+  useEffect(() => {
+    if (!createOpen) return;
+    const cleaned = createSubdomain.trim().toLowerCase();
+    if (!cleaned) {
+      setCreateSlugStatus({ state: "idle" });
+      return;
+    }
+
+    setCreateSlugStatus({ state: "checking" });
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `/api/capsules/check-slug?slug=${encodeURIComponent(cleaned)}`,
+          { cache: "no-store" }
+        );
+        const data = (await res.json()) as {
+          available: boolean;
+          slug: string;
+          reason?: string;
+        };
+        if (data.available) {
+          setCreateSlugStatus({
+            state: "available",
+            message: `Tersedia: ${data.slug}.${rootDomain}`,
+          });
+        } else {
+          setCreateSlugStatus({
+            state: "unavailable",
+            message: data.reason || "Subdomain tidak tersedia.",
+          });
+        }
+      } catch {
+        setCreateSlugStatus({
+          state: "unavailable",
+          message: "Gagal memeriksa subdomain.",
+        });
+      }
+    }, 320);
+
+    return () => clearTimeout(timer);
+  }, [createSubdomain, createOpen, rootDomain]);
+
+  function openCreateModal() {
+    setCreateTitle("");
+    setCreateOccasion("Ulang Tahun");
+    setCreateSubdomain("");
+    setCreateThemeId("PASTEL_GLASS");
+    setCreatePalette(THEME_REGISTRY.PASTEL_GLASS.defaultPalette);
+    setCreatePin("");
+    setCreateError(null);
+    setCreateSlugStatus({ state: "idle" });
+    setCreatedResult(null);
+    setCreateOpen(true);
+  }
+
+  async function handleCreateCapsule(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (createSlugStatus.state === "unavailable") {
+      setCreateError(createSlugStatus.message || "Subdomain tidak tersedia.");
+      return;
+    }
+    setCreating(true);
+    setCreateError(null);
+
+    try {
+      const res = await fetch("/api/admin/capsules", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: createTitle.trim(),
+          occasion: createOccasion.trim() || "Kenangan",
+          subdomain: createSubdomain.trim() || null,
+          themeId: createThemeId,
+          colorPalette: createPalette,
+          customPin: createPin.trim() || null,
+        }),
+      });
+
+      const data = (await res.json().catch(() => ({}))) as {
+        capsule?: { id: string; nfcCode: string; subdomain: string | null };
+        pin?: string;
+        nfcUrl?: string;
+        publicUrl?: string | null;
+        error?: string;
+      };
+
+      if (!res.ok || !data.capsule || !data.pin || !data.nfcUrl) {
+        setCreateError(data.error || "Gagal membuat kapsul baru.");
+        return;
+      }
+
+      setCreatedResult({
+        id: data.capsule.id,
+        nfcCode: data.capsule.nfcCode,
+        subdomain: data.capsule.subdomain,
+        pin: data.pin,
+        nfcUrl: data.nfcUrl,
+        publicUrl: data.publicUrl ?? null,
+      });
+      await fetchCapsules();
+    } finally {
+      setCreating(false);
+    }
+  }
 
   function openEditModal(row: CapsuleRow) {
     setEditingCapsule(row);
@@ -190,7 +338,7 @@ export function CapsulesManager() {
 
   async function handleDeleteCapsule(row: CapsuleRow) {
     const confirmed = window.confirm(
-      `Hapus permanen kapsul ${row.nfcCode}${row.subdomain ? ` (${row.subdomain})` : ""}? Semua foto, ucapan, dan objek R2 terkait akan ikut dihapus.`
+      `Hapus permanen kapsul ${row.nfcCode}${row.subdomain ? ` (${row.subdomain})` : ""}? Semua foto, ucapan, dan objek Cloudinary terkait akan ikut dihapus.`
     );
     if (!confirmed) return;
 
@@ -211,15 +359,34 @@ export function CapsulesManager() {
     setTimeout(() => setCopiedPin(false), 2000);
   }
 
+  async function handleCopyText(key: string, text: string) {
+    await navigator.clipboard.writeText(text);
+    setCopiedField(key);
+    setTimeout(() => setCopiedField(null), 2000);
+  }
+
+  const selectedCreateTheme = THEME_REGISTRY[createThemeId];
+
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <header className="border-b border-[var(--capsule-border)] pb-5">
-        <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--capsule-accent)]">
-          Manajemen Multi-Tenant
-        </p>
-        <h1 className="mt-2 font-serif text-3xl text-[var(--capsule-ink)]">
-          Semua Kapsul ({total})
-        </h1>
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--capsule-border)] pb-5">
+        <div>
+          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--capsule-accent)]">
+            Manajemen Multi-Tenant
+          </p>
+          <h1 className="mt-2 font-serif text-3xl text-[var(--capsule-ink)]">
+            Semua Kapsul ({total})
+          </h1>
+        </div>
+
+        <button
+          type="button"
+          onClick={openCreateModal}
+          className="inline-flex items-center gap-2 border border-[var(--capsule-ink)] bg-[var(--capsule-ink)] px-4 py-2.5 font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--capsule-bg)] transition-opacity hover:opacity-90"
+        >
+          <Plus className="h-3.5 w-3.5" strokeWidth={2} />
+          Buat Kapsul Baru
+        </button>
       </header>
 
       {/* Filter Bar */}
@@ -316,9 +483,21 @@ export function CapsulesManager() {
                   </td>
                   <td className="px-4 py-3.5 align-top">
                     <p className="font-medium text-[var(--capsule-ink)]">{row.title}</p>
-                    <p className="mt-0.5 font-mono text-[11px] text-[var(--capsule-accent)]">
-                      {row.subdomain ? `${row.subdomain}.*` : "Belum diklaim"}
-                    </p>
+                    {row.subdomain ? (
+                      <a
+                        href={`${protocol}://${row.subdomain}.${rootDomain}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="mt-0.5 inline-flex items-center gap-1 font-mono text-[11px] text-[var(--capsule-accent)] hover:underline"
+                      >
+                        {row.subdomain}.{rootDomain}
+                        <ExternalLink className="h-2.5 w-2.5" />
+                      </a>
+                    ) : (
+                      <p className="mt-0.5 font-mono text-[11px] text-[var(--capsule-muted)]">
+                        Belum ada subdomain
+                      </p>
+                    )}
                   </td>
                   <td className="px-4 py-3.5 align-top">
                     <span
@@ -338,10 +517,18 @@ export function CapsulesManager() {
                     {row.viewCount} views
                   </td>
                   <td className="px-4 py-3.5 align-top">
-                    <div className="flex justify-end gap-1.5">
+                    <div className="flex flex-wrap justify-end gap-1.5">
+                      <Link
+                        href={`/admin/capsules/${row.id}/edit`}
+                        title="Edit Lengkap: Subdomain, Foto, Surat, Tema & Audio"
+                        className="inline-flex items-center gap-1 border border-[var(--capsule-ink)] bg-[var(--capsule-ink)] px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--capsule-bg)] hover:opacity-90"
+                      >
+                        <ImagePlus className="h-3 w-3" strokeWidth={1.7} />
+                        Edit Konten
+                      </Link>
                       <button
                         type="button"
-                        title="Edit Subdomain / Status"
+                        title="Edit Cepat Subdomain / Status"
                         onClick={() => openEditModal(row)}
                         className="border border-[var(--capsule-border)] p-1.5 text-[var(--capsule-ink)] hover:border-[var(--capsule-ink)]"
                       >
@@ -373,7 +560,7 @@ export function CapsulesManager() {
                       </button>
                       <button
                         type="button"
-                        title="Hapus Kapsul + Objek R2"
+                        title="Hapus Kapsul + Objek Cloudinary"
                         onClick={() => handleDeleteCapsule(row)}
                         className="border border-[#A63A2B]/30 p-1.5 text-[#8C2618] hover:border-[#8C2618]"
                       >
@@ -415,13 +602,268 @@ export function CapsulesManager() {
         </div>
       )}
 
-      {/* Modal Edit Kapsul */}
+      {/* Modal Buat Kapsul Baru */}
+      {createOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+          <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto border border-[var(--capsule-ink)] bg-[var(--capsule-bg)] p-6">
+            <div className="flex items-center justify-between border-b border-[var(--capsule-border)] pb-3">
+              <div>
+                <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--capsule-accent)]">
+                  Order Custom / Input Admin
+                </p>
+                <h2 className="mt-0.5 font-serif text-2xl text-[var(--capsule-ink)]">
+                  {createdResult ? "Kapsul Berhasil Dibuat" : "Buat Kapsul Baru"}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCreateOpen(false)}
+                className="p-1 text-[var(--capsule-muted)] hover:text-[var(--capsule-ink)]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {createdResult ? (
+              <div className="mt-4 space-y-4">
+                <p className="text-xs leading-relaxed text-[var(--capsule-muted)]">
+                  Kapsul sudah terdaftar di database. Simpan PIN berikut (hanya tampil sekali) lalu lanjutkan mengisi foto, surat, dan lagu.
+                </p>
+
+                <div className="space-y-2.5 border border-[var(--capsule-border)] bg-[var(--capsule-surface)]/70 p-4 font-mono text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[var(--capsule-muted)]">PIN 6 Digit:</span>
+                    <div className="flex items-center gap-2">
+                      <strong className="text-base tracking-[0.25em] text-[var(--capsule-ink)]">
+                        {createdResult.pin}
+                      </strong>
+                      <button
+                        type="button"
+                        onClick={() => handleCopyText("pin", createdResult.pin)}
+                        className="border border-[var(--capsule-border)] bg-[var(--capsule-bg)] px-2 py-1 text-[10px] uppercase"
+                      >
+                        {copiedField === "pin" ? "Disalin" : "Salin"}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 border-t border-[var(--capsule-border)] pt-2.5">
+                    <span className="shrink-0 text-[var(--capsule-muted)]">Link Chip NFC:</span>
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="truncate text-[11px] text-[var(--capsule-ink)]">
+                        {createdResult.nfcUrl}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleCopyText("nfc", createdResult.nfcUrl)}
+                        className="shrink-0 border border-[var(--capsule-border)] bg-[var(--capsule-bg)] px-2 py-1 text-[10px] uppercase"
+                      >
+                        {copiedField === "nfc" ? "Disalin" : "Salin"}
+                      </button>
+                    </div>
+                  </div>
+
+                  {createdResult.publicUrl && (
+                    <div className="flex items-center justify-between gap-2 border-t border-[var(--capsule-border)] pt-2.5">
+                      <span className="shrink-0 text-[var(--capsule-muted)]">Subdomain:</span>
+                      <a
+                        href={createdResult.publicUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex min-w-0 items-center gap-1 truncate text-[11px] text-[var(--capsule-accent)] hover:underline"
+                      >
+                        <span className="truncate">{createdResult.publicUrl}</span>
+                        <ExternalLink className="h-3 w-3 shrink-0" />
+                      </a>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setCreateOpen(false)}
+                    className="border border-[var(--capsule-border)] px-4 py-2.5 font-mono text-[11px] uppercase tracking-[0.14em]"
+                  >
+                    Tutup
+                  </button>
+                  <Link
+                    href={`/admin/capsules/${createdResult.id}/edit`}
+                    className="inline-flex items-center gap-2 border border-[var(--capsule-ink)] bg-[var(--capsule-ink)] px-4 py-2.5 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--capsule-bg)]"
+                  >
+                    Lanjut Isi Foto, Surat &amp; Lagu
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handleCreateCapsule} className="mt-4 space-y-4">
+                {createError && (
+                  <div className="border border-[#A63A2B]/35 bg-[#A63A2B]/8 px-3 py-2 text-xs text-[#8C2618]">
+                    {createError}
+                  </div>
+                )}
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="block font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--capsule-muted)]">
+                      Judul Kapsul *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      maxLength={100}
+                      value={createTitle}
+                      onChange={(e) => setCreateTitle(e.target.value)}
+                      placeholder="Happy Birthday Naya"
+                      className="mt-1 w-full border border-[var(--capsule-border)] bg-[var(--capsule-surface)]/40 px-3 py-2 text-sm outline-none focus:border-[var(--capsule-ink)]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--capsule-muted)]">
+                      Acara / Momen
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={60}
+                      value={createOccasion}
+                      onChange={(e) => setCreateOccasion(e.target.value)}
+                      placeholder="Ulang Tahun / Anniversary"
+                      className="mt-1 w-full border border-[var(--capsule-border)] bg-[var(--capsule-surface)]/40 px-3 py-2 text-sm outline-none focus:border-[var(--capsule-ink)]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--capsule-muted)]">
+                    Subdomain Pembeli (kosongkan jika mau diklaim sendiri nanti)
+                  </label>
+                  <div className="mt-1 flex items-stretch border border-[var(--capsule-border)] bg-[var(--capsule-surface)]/40">
+                    <input
+                      type="text"
+                      maxLength={30}
+                      value={createSubdomain}
+                      onChange={(e) =>
+                        setCreateSubdomain(
+                          e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "")
+                        )
+                      }
+                      placeholder="hbd-naya"
+                      className="min-w-0 flex-1 bg-transparent px-3 py-2 font-mono text-sm outline-none"
+                    />
+                    <span className="flex items-center border-l border-[var(--capsule-border)] px-2.5 font-mono text-[11px] text-[var(--capsule-muted)]">
+                      .{rootDomain}
+                    </span>
+                  </div>
+                  <div className="mt-1.5 min-h-[16px]">
+                    {createSlugStatus.state === "checking" && (
+                      <p className="font-mono text-[10px] text-[var(--capsule-muted)]">
+                        Memeriksa subdomain...
+                      </p>
+                    )}
+                    {createSlugStatus.state === "available" && (
+                      <p className="inline-flex items-center gap-1 font-mono text-[10px] text-[#2E462B]">
+                        <CheckCircle2 className="h-3 w-3" />
+                        {createSlugStatus.message}
+                      </p>
+                    )}
+                    {createSlugStatus.state === "unavailable" && (
+                      <p className="inline-flex items-center gap-1 font-mono text-[10px] text-[#8C2618]">
+                        <XCircle className="h-3 w-3" />
+                        {createSlugStatus.message}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="block font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--capsule-muted)]">
+                      Pilih Tema
+                    </label>
+                    <select
+                      value={createThemeId}
+                      onChange={(e) => {
+                        const nextTheme = e.target.value as ThemeIdType;
+                        setCreateThemeId(nextTheme);
+                        setCreatePalette(THEME_REGISTRY[nextTheme].defaultPalette);
+                      }}
+                      className="mt-1 w-full border border-[var(--capsule-border)] bg-[var(--capsule-surface)]/40 px-3 py-2 font-mono text-xs outline-none focus:border-[var(--capsule-ink)]"
+                    >
+                      {THEME_LIST.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--capsule-muted)]">
+                      Palet Warna
+                    </label>
+                    <select
+                      value={createPalette}
+                      onChange={(e) => setCreatePalette(e.target.value)}
+                      className="mt-1 w-full border border-[var(--capsule-border)] bg-[var(--capsule-surface)]/40 px-3 py-2 font-mono text-xs outline-none focus:border-[var(--capsule-ink)]"
+                    >
+                      {selectedCreateTheme.palettes.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--capsule-muted)]">
+                    PIN 6 Digit Opsional (kosongkan = acak otomatis)
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={createPin}
+                    onChange={(e) =>
+                      setCreatePin(e.target.value.replace(/\D/g, "").slice(0, 6))
+                    }
+                    placeholder="Contoh: 123456 (atau biarkan kosong)"
+                    className="mt-1 w-full border border-[var(--capsule-border)] bg-[var(--capsule-surface)]/40 px-3 py-2 font-mono text-sm tracking-[0.2em] outline-none focus:border-[var(--capsule-ink)]"
+                  />
+                </div>
+
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setCreateOpen(false)}
+                    className="border border-[var(--capsule-border)] px-4 py-2 font-mono text-[11px] uppercase tracking-[0.14em]"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={creating || createSlugStatus.state === "unavailable"}
+                    className="inline-flex items-center gap-2 border border-[var(--capsule-ink)] bg-[var(--capsule-ink)] px-4 py-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--capsule-bg)] disabled:opacity-50"
+                  >
+                    {creating && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                    {creating ? "Membuat..." : "Buat & Lanjut Edit"}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Modal Edit Cepat Subdomain / Status */}
       {editingCapsule && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
           <div className="w-full max-w-md border border-[var(--capsule-ink)] bg-[var(--capsule-bg)] p-6">
             <div className="flex items-center justify-between border-b border-[var(--capsule-border)] pb-3">
               <h2 className="font-serif text-xl text-[var(--capsule-ink)]">
-                Edit Kapsul · {editingCapsule.nfcCode}
+                Edit Cepat · {editingCapsule.nfcCode}
               </h2>
               <button
                 type="button"
@@ -454,7 +896,11 @@ export function CapsulesManager() {
                 <input
                   type="text"
                   value={editSubdomain}
-                  onChange={(e) => setEditSubdomain(e.target.value.toLowerCase())}
+                  onChange={(e) =>
+                    setEditSubdomain(
+                      e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "")
+                    )
+                  }
                   placeholder="raka-dina"
                   className="mt-1 w-full border border-[var(--capsule-border)] bg-[var(--capsule-surface)]/40 px-3 py-2 font-mono text-sm outline-none focus:border-[var(--capsule-ink)]"
                 />
@@ -479,21 +925,29 @@ export function CapsulesManager() {
                 </select>
               </div>
 
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setEditingCapsule(null)}
-                  className="border border-[var(--capsule-border)] px-4 py-2 font-mono text-[11px] uppercase tracking-[0.14em]"
+              <div className="flex items-center justify-between gap-2 pt-2">
+                <Link
+                  href={`/admin/capsules/${editingCapsule.id}/edit`}
+                  className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--capsule-accent)] underline underline-offset-4"
                 >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={savingEdit}
-                  className="border border-[var(--capsule-ink)] bg-[var(--capsule-ink)] px-4 py-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--capsule-bg)] disabled:opacity-50"
-                >
-                  {savingEdit ? "Menyimpan..." : "Simpan"}
-                </button>
+                  Buka Editor Foto &amp; Konten →
+                </Link>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditingCapsule(null)}
+                    className="border border-[var(--capsule-border)] px-4 py-2 font-mono text-[11px] uppercase tracking-[0.14em]"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingEdit}
+                    className="border border-[var(--capsule-ink)] bg-[var(--capsule-ink)] px-4 py-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--capsule-bg)] disabled:opacity-50"
+                  >
+                    {savingEdit ? "Menyimpan..." : "Simpan"}
+                  </button>
+                </div>
               </div>
             </form>
           </div>

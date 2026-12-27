@@ -1,0 +1,1771 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Kotak Kenangan di Atas Meja</title>
+
+  <!-- Google Fonts: Tulisan tangan hangat, Serif nostalgia, Monospace cap tanggal -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Space+Mono:wght@400;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- GSAP 3 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.7/gsap.min.js" defer></script>
+
+  <style>
+    :root {
+      --wood-dark: #4b3120;
+      --wood-mid: #6a452d;
+      --wood-light: #815639;
+      --paper: #faf4e8;
+      --paper-warm: #f2e8d5;
+      --ink: #27201a;
+      --ink-soft: #5c4f43;
+      --wax: #9e3226;
+      --wax-hi: #c44a3c;
+      --marker: #c2553a;
+      --kraft: #d7b892;
+      --kraft-dark: #b99368;
+      --ribbon: #b84a39;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--wood-dark);
+      color: var(--ink);
+      font-family: "Caveat", cursive;
+    }
+
+    /* ============================================================
+       LAYAR PENUH: MEJA KAYU HANGAT + VIGNETTE LAMPU TIDUR
+    ============================================================ */
+    #desk {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--wood-mid);
+      /* Serat kayu prosedural hangat */
+      background-image:
+        radial-gradient(ellipse at 50% 35%, rgba(255, 224, 174, 0.24) 0%, rgba(36, 20, 10, 0.56) 78%),
+        repeating-linear-gradient(
+          92deg,
+          rgba(42, 23, 12, 0.08) 0px,
+          rgba(42, 23, 12, 0.08) 2px,
+          transparent 2px,
+          transparent 11px
+        ),
+        repeating-linear-gradient(
+          90deg,
+          rgba(255, 214, 165, 0.05) 0px,
+          rgba(255, 214, 165, 0.05) 14px,
+          rgba(32, 17, 8, 0.07) 14px,
+          rgba(32, 17, 8, 0.07) 29px
+        ),
+        linear-gradient(180deg, #744c31 0%, #5e3c25 52%, #472c1b 100%);
+    }
+
+    /* Paper grain halus di seluruh meja */
+    .grain-overlay {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      z-index: 900;
+      opacity: 0.055;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    /* Kontrol Mini di Sudut Meja (Bukan Navbar / Header) */
+    .desk-tools {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 500;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .tool-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 240, 214, 0.25);
+      background: rgba(34, 20, 12, 0.66);
+      color: #f9eedc;
+      font-family: "Space Mono", monospace;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      backdrop-filter: blur(8px);
+      cursor: pointer;
+      transition: transform 0.16s ease, background 0.2s ease;
+    }
+
+    .tool-chip:active {
+      transform: scale(0.94);
+    }
+
+    .tool-chip.active {
+      background: rgba(194, 85, 58, 0.88);
+      border-color: rgba(255, 232, 200, 0.5);
+    }
+
+    .tool-chip[hidden] {
+      display: none;
+    }
+
+    /* Petunjuk Spidol Halus di Atas Meja */
+    #desk-hint {
+      position: fixed;
+      top: 56px;
+      left: 16px;
+      right: 16px;
+      z-index: 340;
+      color: rgba(252, 240, 219, 0.9);
+      font-size: 18px;
+      line-height: 1.15;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+      pointer-events: none;
+    }
+
+    /* ============================================================
+       ADEGAN 1: KOTAK KENANGAN TERTUTUP DI TENGAH MEJA
+    ============================================================ */
+    #box-stage {
+      position: absolute;
+      inset: 0;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    #memory-box {
+      position: relative;
+      width: min(272px, 76vw);
+      height: min(214px, 58vw);
+      cursor: pointer;
+      pointer-events: auto;
+      perspective: 1100px;
+    }
+
+    .box-shadow {
+      position: absolute;
+      inset: 14px -10px -18px -10px;
+      border-radius: 14px;
+      background: radial-gradient(ellipse at center, rgba(16, 8, 3, 0.68) 0%, transparent 72%);
+      filter: blur(8px);
+    }
+
+    /* Badan kotak kayu di bawah tutup */
+    .box-base {
+      position: absolute;
+      inset: 0;
+      border-radius: 10px;
+      background:
+        linear-gradient(145deg, #3c2416 0%, #2b180e 100%);
+      border: 2px solid #8a5c3d;
+      box-shadow: inset 0 12px 26px rgba(0, 0, 0, 0.65);
+      overflow: hidden;
+    }
+
+    /* Isi samar di dalam kotak sebelum tumpah */
+    .box-inside-glow {
+      position: absolute;
+      inset: 10px;
+      border-radius: 6px;
+      border: 1px dashed rgba(247, 226, 189, 0.25);
+      background: radial-gradient(circle at 50% 45%, rgba(255, 222, 165, 0.16), transparent 70%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(250, 238, 214, 0.72);
+      font-size: 20px;
+      text-align: center;
+      padding: 12px;
+    }
+
+    /* Tutup kotak kayu + pita merah + stiker label */
+    .box-lid {
+      position: absolute;
+      inset: -4px;
+      border-radius: 11px;
+      background:
+        repeating-linear-gradient(
+          90deg,
+          rgba(255, 224, 180, 0.05) 0px,
+          rgba(255, 224, 180, 0.05) 8px,
+          rgba(0, 0, 0, 0.06) 8px,
+          rgba(0, 0, 0, 0.06) 17px
+        ),
+        linear-gradient(155deg, #b5835a 0%, #8c5d3b 58%, #6d4528 100%);
+      border: 2px solid #cfa076;
+      box-shadow:
+        0 14px 28px rgba(0, 0, 0, 0.45),
+        inset 0 2px 3px rgba(255, 238, 212, 0.45);
+      transform-origin: top center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Pita kain vertikal & horizontal */
+    .box-lid::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 24px;
+      transform: translateX(-50%);
+      background: linear-gradient(90deg, #983528, var(--ribbon), #983528);
+      box-shadow: 0 0 8px rgba(0, 0, 0, 0.35);
+    }
+
+    .box-lid::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: 22px;
+      transform: translateY(-50%);
+      background: linear-gradient(180deg, #983528, var(--ribbon), #983528);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+
+    .box-label {
+      position: relative;
+      z-index: 3;
+      background: var(--paper);
+      border: 1px solid rgba(39, 32, 26, 0.2);
+      padding: 10px 18px 11px;
+      transform: rotate(-2.5deg);
+      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.28);
+      text-align: center;
+    }
+
+    .box-label small {
+      display: block;
+      font-family: "Space Mono", monospace;
+      font-size: 9px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--marker);
+    }
+
+    .box-label strong {
+      display: block;
+      margin-top: 2px;
+      font-family: "Caveat", cursive;
+      font-size: 27px;
+      line-height: 1;
+      color: var(--ink);
+    }
+
+    .box-prompt {
+      margin-top: 24px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(25, 14, 7, 0.55);
+      border: 1px solid rgba(255, 232, 198, 0.28);
+      color: #fdf2df;
+      font-family: "Space Mono", monospace;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      pointer-events: none;
+    }
+
+    /* ============================================================
+       ADEGAN 2: FOTO-FOTO POLAROID DI ATAS MEJA (DRAG, THROW, FLIP)
+    ============================================================ */
+    #polaroid-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .polaroid {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 146px;
+      height: 184px;
+      margin-left: -73px;
+      margin-top: -92px;
+      pointer-events: none;
+      cursor: grab;
+      touch-action: none;
+      perspective: 1100px;
+      opacity: 0;
+      will-change: transform, opacity;
+    }
+
+    .polaroid.is-scattered {
+      pointer-events: auto;
+    }
+
+    .polaroid:active {
+      cursor: grabbing;
+    }
+
+    .polaroid-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      -webkit-transform-style: preserve-3d;
+    }
+
+    .polaroid-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      background: var(--paper);
+      border: 1px solid rgba(40, 30, 20, 0.16);
+      padding: 8px 8px 34px;
+      box-shadow:
+        0 12px 24px rgba(14, 7, 2, 0.44),
+        0 2px 5px rgba(14, 7, 2, 0.25);
+    }
+
+    /* Selotip washi miring di atas polaroid */
+    .polaroid-tape {
+      position: absolute;
+      top: -9px;
+      left: 50%;
+      width: 52px;
+      height: 17px;
+      transform: translateX(-50%) rotate(-3deg);
+      opacity: 0.84;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
+      pointer-events: none;
+    }
+
+    .polaroid-photo {
+      width: 100%;
+      height: 100%;
+      background: #dfd6c7;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .polaroid-photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      pointer-events: none;
+    }
+
+    .polaroid-caption {
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      bottom: 6px;
+      text-align: center;
+      font-size: 16px;
+      line-height: 1;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Bagian belakang Polaroid (pesan tulisan tangan) */
+    .polaroid-back {
+      transform: rotateY(180deg);
+      padding: 12px 11px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      background-color: #f7efe0;
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 18px,
+        rgba(120, 92, 66, 0.15) 18px,
+        rgba(120, 92, 66, 0.15) 19px
+      );
+    }
+
+    .polaroid-back-date {
+      font-family: "Space Mono", monospace;
+      font-size: 8px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--marker);
+    }
+
+    .polaroid-back-note {
+      font-size: 15px;
+      line-height: 1.18;
+      color: var(--ink);
+      margin: 4px 0;
+    }
+
+    .polaroid-back-sign {
+      font-size: 14px;
+      color: var(--ink-soft);
+      text-align: right;
+    }
+
+    /* Backdrop saat Polaroid diperbesar (Zoom Focus Mode) */
+    #zoom-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 380;
+      background: rgba(18, 10, 5, 0.72);
+      backdrop-filter: blur(4px);
+      opacity: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: 26px;
+    }
+
+    #zoom-backdrop.open {
+      pointer-events: auto;
+    }
+
+    .zoom-hint {
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(250, 244, 232, 0.94);
+      color: var(--ink);
+      font-family: "Space Mono", monospace;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    /* ============================================================
+       BENDA DI MEJA: BUKU KECIL PROFIL & AMPLOP BERSEGEL
+    ============================================================ */
+    .desk-prop {
+      position: absolute;
+      z-index: 95;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transition: filter 0.2s ease;
+    }
+
+    .desk-prop.ready {
+      pointer-events: auto;
+    }
+
+    /* ADEGAN 3 PROP: BUKU KECIL DI SUDUT KIRI BAWAH MEJA */
+    #prop-book {
+      left: 16px;
+      bottom: 20px;
+      width: 118px;
+      height: 146px;
+      transform: rotate(-7deg);
+    }
+
+    .mini-book {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 4px 10px 10px 4px;
+      background: linear-gradient(145deg, #3f5546 0%, #2a3b30 100%);
+      border: 1.5px solid #637e6b;
+      box-shadow:
+        -4px 0 0 #202d25,
+        0 14px 26px rgba(10, 5, 2, 0.55);
+      padding: 14px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      color: #f4ebd8;
+    }
+
+    .mini-book::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 9px;
+      width: 2px;
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .mini-book-badge {
+      align-self: flex-end;
+      font-family: "Space Mono", monospace;
+      font-size: 8px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #d9c298;
+    }
+
+    .mini-book-title {
+      font-family: "Playfair Display", serif;
+      font-size: 16px;
+      line-height: 1.15;
+      padding-left: 6px;
+    }
+
+    .mini-book-sub {
+      font-size: 15px;
+      color: #d9c298;
+      padding-left: 6px;
+    }
+
+    /* ADEGAN 4 PROP: AMPLOP BERSEGEL DI SUDUT KANAN BAWAH MEJA */
+    #prop-envelope {
+      right: 16px;
+      bottom: 22px;
+      width: 148px;
+      height: 104px;
+      transform: rotate(6deg);
+    }
+
+    .mini-envelope {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(150deg, #dfc29d 0%, var(--kraft) 65%, var(--kraft-dark) 100%);
+      border: 1px solid rgba(72, 47, 25, 0.35);
+      border-radius: 4px;
+      box-shadow: 0 14px 26px rgba(10, 5, 2, 0.52);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: 10px;
+    }
+
+    .mini-envelope svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .wax-seal-mini {
+      position: relative;
+      z-index: 2;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, var(--wax-hi), var(--wax));
+      border: 2px solid rgba(255, 224, 210, 0.35);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fdebe4;
+      font-family: "Playfair Display", serif;
+      font-size: 13px;
+      font-style: italic;
+      margin-bottom: 6px;
+    }
+
+    .mini-envelope span {
+      position: relative;
+      z-index: 2;
+      font-family: "Space Mono", monospace;
+      font-size: 8px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #4f3521;
+    }
+
+    /* ============================================================
+       MODAL ADEGAN 3: BUKU PROFIL ANGGOTA (SWIPE BALIK HALAMAN)
+    ============================================================ */
+    .modal-shell {
+      position: fixed;
+      inset: 0;
+      z-index: 600;
+      background: rgba(18, 10, 5, 0.78);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .modal-shell.open {
+      pointer-events: auto;
+    }
+
+    .book-viewer {
+      position: relative;
+      width: min(360px, 92vw);
+      perspective: 1400px;
+    }
+
+    .book-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      color: #f9eedc;
+      font-family: "Space Mono", monospace;
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .close-btn {
+      border: 1px solid rgba(255, 240, 214, 0.3);
+      background: rgba(30, 18, 10, 0.7);
+      color: #f9eedc;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-family: "Space Mono", monospace;
+      font-size: 10px;
+      cursor: pointer;
+    }
+
+    .book-page-card {
+      position: relative;
+      width: 100%;
+      min-height: 448px;
+      border-radius: 4px 14px 14px 4px;
+      background-color: var(--paper);
+      background-image:
+        linear-gradient(90deg, rgba(60, 40, 24, 0.16) 0px, rgba(60, 40, 24, 0.04) 16px, transparent 30px),
+        repeating-linear-gradient(
+          to bottom,
+          transparent 0px,
+          transparent 27px,
+          rgba(120, 92, 66, 0.12) 27px,
+          rgba(120, 92, 66, 0.12) 28px
+        );
+      border: 1px solid rgba(50, 34, 20, 0.22);
+      box-shadow:
+        -6px 0 0 #2e3f34,
+        -10px 4px 18px rgba(0, 0, 0, 0.45),
+        0 20px 40px rgba(0, 0, 0, 0.5);
+      padding: 22px 22px 20px 28px;
+      touch-action: pan-y;
+      transform-origin: left center;
+    }
+
+    .member-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px dashed rgba(39, 32, 26, 0.24);
+      padding-bottom: 8px;
+      font-family: "Space Mono", monospace;
+      font-size: 9px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--marker);
+    }
+
+    .member-photo-wrap {
+      position: relative;
+      width: 148px;
+      height: 162px;
+      margin: 18px auto 14px;
+      background: #fffdf8;
+      padding: 7px 7px 22px;
+      border: 1px solid rgba(40, 30, 20, 0.15);
+      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.16);
+      transform: rotate(-2deg);
+    }
+
+    .member-photo-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .member-name {
+      margin: 0;
+      text-align: center;
+      font-family: "Playfair Display", serif;
+      font-size: 24px;
+      color: var(--ink);
+    }
+
+    .member-role {
+      margin: 2px 0 12px;
+      text-align: center;
+      font-family: "Space Mono", monospace;
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--marker);
+    }
+
+    .member-quote {
+      margin: 0;
+      text-align: center;
+      font-size: 21px;
+      line-height: 1.25;
+      color: var(--ink);
+    }
+
+    .member-tag {
+      margin-top: 14px;
+      text-align: center;
+      font-size: 17px;
+      color: var(--ink-soft);
+    }
+
+    .book-controls {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: rgba(250, 240, 222, 0.85);
+      font-family: "Space Mono", monospace;
+      font-size: 10px;
+    }
+
+    .book-nav-btn {
+      border: 1px solid rgba(255, 240, 214, 0.3);
+      background: rgba(255, 248, 236, 0.1);
+      color: #fff5e6;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-family: "Space Mono", monospace;
+      font-size: 10px;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    /* ============================================================
+       MODAL ADEGAN 4: AMPLOP BERSEGEL & SURAT DIKETIK HURUF PER HURUF
+    ============================================================ */
+    .envelope-stage {
+      position: relative;
+      width: min(370px, 92vw);
+    }
+
+    .envelope-scene {
+      position: relative;
+      width: 100%;
+      min-height: 250px;
+      perspective: 1200px;
+    }
+
+    .envelope-body {
+      position: relative;
+      width: 100%;
+      height: 215px;
+      margin-top: 40px;
+      background: linear-gradient(155deg, #e2c5a0 0%, var(--kraft) 60%, var(--kraft-dark) 100%);
+      border: 1px solid rgba(72, 47, 25, 0.35);
+      border-radius: 6px;
+      box-shadow: 0 22px 44px rgba(0, 0, 0, 0.52);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .envelope-flap {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 125px;
+      background: linear-gradient(180deg, #cfb089 0%, #c19b70 100%);
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      transform-origin: top center;
+      z-index: 4;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+    }
+
+    .wax-seal-big {
+      position: relative;
+      z-index: 6;
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 28%, var(--wax-hi), var(--wax));
+      border: 3px solid rgba(255, 224, 210, 0.38);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.42);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff0ea;
+      font-family: "Caveat", cursive;
+      font-size: 24px;
+      font-weight: 700;
+    }
+
+    .envelope-caption {
+      position: relative;
+      z-index: 6;
+      margin-top: 14px;
+      font-family: "Space Mono", monospace;
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #4f3521;
+    }
+
+    /* Kertas surat penutup yang meluncur keluar */
+    .letter-paper {
+      display: none;
+      position: relative;
+      width: 100%;
+      max-height: 74dvh;
+      overflow-y: auto;
+      background-color: var(--paper);
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 27px,
+        rgba(120, 92, 66, 0.14) 27px,
+        rgba(120, 92, 66, 0.14) 28px
+      );
+      border: 1px solid rgba(50, 34, 20, 0.2);
+      border-radius: 4px;
+      padding: 24px 22px 22px;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.55);
+    }
+
+    .letter-paper.visible {
+      display: block;
+    }
+
+    .letter-meta {
+      font-family: "Space Mono", monospace;
+      font-size: 9px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--marker);
+    }
+
+    .letter-heading {
+      margin: 8px 0 12px;
+      font-family: "Playfair Display", serif;
+      font-size: 22px;
+      color: var(--ink);
+    }
+
+    .letter-text {
+      margin: 0;
+      font-size: 21px;
+      line-height: 28px;
+      color: var(--ink);
+      white-space: pre-wrap;
+    }
+
+    .typing-cursor {
+      display: inline-block;
+      width: 2px;
+      height: 19px;
+      background: var(--marker);
+      vertical-align: -3px;
+      margin-left: 2px;
+      animation: blinkCursor 0.8s steps(1) infinite;
+    }
+
+    @keyframes blinkCursor {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+
+    .letter-sign {
+      margin-top: 16px;
+      text-align: right;
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--marker);
+      opacity: 0;
+    }
+
+    @media (min-width: 768px) {
+      .polaroid {
+        width: 174px;
+        height: 216px;
+        margin-left: -87px;
+        margin-top: -108px;
+      }
+      .polaroid-caption {
+        font-size: 18px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="grain-overlay" aria-hidden="true"></div>
+
+  <main id="desk" aria-label="Kotak Kenangan di Atas Meja">
+    <!-- Petunjuk spidol dinamis -->
+    <div id="desk-hint">Ketuk kotaknya untuk membuka kenangan...</div>
+
+    <!-- Kontrol mini di sudut meja -->
+    <div class="desk-tools">
+      <button id="btn-scatter" class="tool-chip" type="button" hidden>Sebar Ulang</button>
+      <button id="btn-music" class="tool-chip" type="button" aria-pressed="false">♪ Musik: Mati</button>
+    </div>
+
+    <!-- ADEGAN 1: Kotak Kenangan Tertutup -->
+    <section id="box-stage">
+      <div id="memory-box" role="button" tabindex="0" aria-label="Buka Kotak Kenangan">
+        <div class="box-shadow"></div>
+        <div class="box-base">
+          <div class="box-inside-glow" id="box-inside-text"></div>
+        </div>
+        <div class="box-lid" id="box-lid">
+          <div class="box-label">
+            <small id="box-date-label"></small>
+            <strong id="box-title-label"></strong>
+          </div>
+        </div>
+      </div>
+      <div class="box-prompt" id="box-prompt">Ketuk Kotak untuk Membuka</div>
+    </section>
+
+    <!-- ADEGAN 2: Lapisan Polaroid yang Berhamburan, Diseret, Dilempar, Diperbesar, & Dibalik -->
+    <section id="polaroid-layer" aria-label="Foto Polaroid di Atas Meja"></section>
+
+    <!-- Backdrop Zoom Polaroid -->
+    <div id="zoom-backdrop" aria-hidden="true">
+      <div class="zoom-hint" id="zoom-hint-text">Ketuk foto untuk membalik · Ketuk luar untuk taruh kembali</div>
+    </div>
+
+    <!-- ADEGAN 3 PROP: Buku Profil Anggota di Sudut Kiri Bawah Meja -->
+    <div id="prop-book" class="desk-prop" role="button" tabindex="0" aria-label="Buka Buku Profil Anggota">
+      <div class="mini-book">
+        <span class="mini-book-badge">Profil</span>
+        <div>
+          <div class="mini-book-title">Buku Kecil Kita</div>
+          <div class="mini-book-sub">Ketuk &amp; swipe →</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADEGAN 4 PROP: Amplop Bersegel di Sudut Kanan Bawah Meja -->
+    <div id="prop-envelope" class="desk-prop" role="button" tabindex="0" aria-label="Buka Amplop Surat Penutup">
+      <div class="mini-envelope">
+        <svg viewBox="0 0 150 105" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 0 L75 60 L150 0" fill="rgba(120,76,38,0.16)" stroke="rgba(72,47,25,0.3)" stroke-width="1.2" />
+          <path d="M0 105 L54 52 M150 105 L96 52" stroke="rgba(72,47,25,0.2)" stroke-width="1" />
+        </svg>
+        <div class="wax-seal-mini">K</div>
+        <span>Surat Penutup</span>
+      </div>
+    </div>
+
+    <!-- MODAL ADEGAN 3: Buku Profil Anggota (Swipe Balik Halaman) -->
+    <div id="book-modal" class="modal-shell" aria-hidden="true">
+      <div class="book-viewer">
+        <div class="book-topbar">
+          <span id="book-page-counter">Halaman 01 / 04</span>
+          <button type="button" class="close-btn" id="close-book">Tutup Buku ×</button>
+        </div>
+
+        <article id="book-page" class="book-page-card">
+          <div class="member-header">
+            <span id="member-index">ANGGOTA #01</span>
+            <span id="member-year">CLASS OF 2026</span>
+          </div>
+          <div class="member-photo-wrap">
+            <img id="member-photo" src="" alt="" loading="lazy" />
+          </div>
+          <h2 class="member-name" id="member-name"></h2>
+          <p class="member-role" id="member-role"></p>
+          <p class="member-quote" id="member-quote"></p>
+          <p class="member-tag" id="member-tag"></p>
+        </article>
+
+        <div class="book-controls">
+          <button type="button" class="book-nav-btn" id="book-prev">← Lalu</button>
+          <span>Swipe halaman</span>
+          <button type="button" class="book-nav-btn" id="book-next">Balik →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL ADEGAN 4: Amplop Bersegel & Surat Penutup Typewriter -->
+    <div id="envelope-modal" class="modal-shell" aria-hidden="true">
+      <div class="envelope-stage">
+        <div class="book-topbar">
+          <span>Surat Penutup</span>
+          <button type="button" class="close-btn" id="close-envelope">Tutup ×</button>
+        </div>
+
+        <div id="envelope-scene" class="envelope-scene">
+          <div id="envelope-body" class="envelope-body" role="button" tabindex="0">
+            <div id="envelope-flap" class="envelope-flap"></div>
+            <div id="wax-seal-big" class="wax-seal-big">Buka</div>
+            <span class="envelope-caption">Ketuk segel lilin untuk membuka surat</span>
+          </div>
+        </div>
+
+        <article id="letter-paper" class="letter-paper">
+          <div class="letter-meta" id="letter-date"></div>
+          <h2 class="letter-heading" id="letter-heading"></h2>
+          <p class="letter-text"><span id="letter-typed"></span><span id="typing-cursor" class="typing-cursor"></span></p>
+          <div class="letter-sign" id="letter-sign"></div>
+        </article>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    /* =========================================================================
+       SATU OBJEK DATA TERPUSAT — GANTI NAMA, FOTO, & PESAN DI SINI SAJA
+    ========================================================================= */
+    const MEMORY_BOX_DATA = {
+      boxTitle: "Kotak Kenangan '26",
+      boxDate: "2023 — 2026",
+      insideNote: "Semua cerita kecil kita ada di meja ini.",
+      polaroids: [
+        {
+          id: "p1",
+          image: "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=800&q=80",
+          caption: "Habis sidang langsung soto",
+          date: "11 JUL 2026",
+          note: "Tiga orang masih gemetar habis tanya jawab penguji, tapi porsi kerupuk tetap habis duluan.",
+          sign: "— Raka",
+          tape: "#d99b82"
+        },
+        {
+          id: "p2",
+          image: "https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?auto=format&fit=crop&w=800&q=80",
+          caption: "Begadang cetak poster",
+          date: "04 NOV 2025",
+          note: "Printer macet jam dua pagi, akhirnya foto bareng sambil ketawa pasrah di lantai studio.",
+          sign: "— Alya",
+          tape: "#9fb89f"
+        },
+        {
+          id: "p3",
+          image: "https://images.unsplash.com/photo-1543269865-cbf427effbad?auto=format&fit=crop&w=800&q=80",
+          caption: "Pantai selatan dadakan",
+          date: "18 JAN 2026",
+          note: "Berangkat modal patungan bensin dan gitar pinjaman, pulang bawa seribu foto blur.",
+          sign: "— Bima",
+          tape: "#8da9c4"
+        },
+        {
+          id: "p4",
+          image: "https://images.unsplash.com/photo-1523580494863-6f3031224c94?auto=format&fit=crop&w=800&q=80",
+          caption: "Tangga rektorat terakhir",
+          date: "22 AGU 2026",
+          note: "Janji kumpul ulang 5 tahun lagi di tempat yang sama, tidak boleh ada yang absen!",
+          sign: "— Nadia",
+          tape: "#dfc08b"
+        },
+        {
+          id: "p5",
+          image: "https://images.unsplash.com/photo-1511632765486-a01980e01a18?auto=format&fit=crop&w=800&q=80",
+          caption: "Warkop habis hujan",
+          date: "09 MAR 2025",
+          note: "Mie instan telur setengah matang dan obrolan panjang soal masa depan yang belum jelas.",
+          sign: "— Fajar",
+          tape: "#d99b82"
+        },
+        {
+          id: "p6",
+          image: "https://images.unsplash.com/photo-1506869640319-fe1a24fd76dc?auto=format&fit=crop&w=800&q=80",
+          caption: "Senja di atap parkiran",
+          date: "27 MEI 2025",
+          note: "Spot rahasia kita tiap selesai ujian akhir sambil lihat lampu kota mulai menyala.",
+          sign: "— Salsa",
+          tape: "#9fb89f"
+        },
+        {
+          id: "p7",
+          image: "https://images.unsplash.com/photo-1519671482749-fd09be7ccebf?auto=format&fit=crop&w=800&q=80",
+          caption: "Malam perpisahan",
+          date: "23 AGU 2026",
+          note: "Semua tanda tangan di kaus putih dan janji membawa pulang kabar baik masing-masing.",
+          sign: "— Semua",
+          tape: "#8da9c4"
+        }
+      ],
+      members: [
+        {
+          name: "Raka Pratama",
+          role: "Tukang Foto & Pengingat Deadline",
+          year: "ANGKATAN '26",
+          photo: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=600&q=80",
+          quote: "\"Jangan lupa disimpan, nanti lima tahun lagi kita ketawa lihat foto ini.\"",
+          tag: "Kopi tubruk · Kamera analog"
+        },
+        {
+          name: "Alya Rahma",
+          role: "Desainer Poster & Penjaga Mood",
+          year: "ANGKATAN '26",
+          photo: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=600&q=80",
+          quote: "\"Revisi boleh numpuk, tapi nongkrong sore tidak boleh batal.\"",
+          tag: "Matcha dingin · Playlist senja"
+        },
+        {
+          name: "Bima Nugroho",
+          role: "Sopir Trip Dadakan & Gitaris",
+          year: "ANGKATAN '26",
+          photo: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=600&q=80",
+          quote: "\"Yang penting berangkat dulu, urusan rute kita lihat di jalan.\"",
+          tag: "Pantai selatan · Akustik"
+        },
+        {
+          name: "Nadia Putri",
+          role: "Arsiparis Cerita & Bendahara",
+          year: "ANGKATAN '26",
+          photo: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80",
+          quote: "\"Terima kasih sudah jadi rumah paling ramai sepanjang empat tahun ini.\"",
+          tag: "Buku catatan · Teh hangat"
+        }
+      ],
+      closingLetter: {
+        date: "BANDUNG · 23 AGUSTUS 2026",
+        heading: "Untuk hari-hari setelah kotak ini ditutup,",
+        body: "Suatu saat nanti, kota dan kesibukan kita mungkin tidak lagi sama.\n\nKalau hari terasa terlalu cepat atau terlalu sepi, buka lagi kotak kecil ini di atas meja. Geser foto-fotonya, baca lagi coretan di belakangnya, dan ingat bahwa kita pernah punya masa-masa paling hangat di sini.\n\nSampai jumpa di cerita berikutnya.",
+        signature: "— Selamanya, Geng Kantin Belakang"
+      }
+    };
+
+    /* =========================================================================
+       INISIALISASI & LOGIKA 4 ADEGAN INTERAKTIF (GSAP)
+    ========================================================================= */
+    window.addEventListener("DOMContentLoaded", () => {
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const dur = (s) => (reducedMotion ? 0.01 : s);
+
+      const desk = document.getElementById("desk");
+      const deskHint = document.getElementById("desk-hint");
+      const boxStage = document.getElementById("box-stage");
+      const memoryBox = document.getElementById("memory-box");
+      const boxLid = document.getElementById("box-lid");
+      const boxPrompt = document.getElementById("box-prompt");
+      const polaroidLayer = document.getElementById("polaroid-layer");
+      const zoomBackdrop = document.getElementById("zoom-backdrop");
+      const zoomHintText = document.getElementById("zoom-hint-text");
+      const propBook = document.getElementById("prop-book");
+      const propEnvelope = document.getElementById("prop-envelope");
+      const btnScatter = document.getElementById("btn-scatter");
+      const btnMusic = document.getElementById("btn-music");
+
+      // Isi teks awal dari MEMORY_BOX_DATA
+      document.getElementById("box-date-label").textContent = MEMORY_BOX_DATA.boxDate;
+      document.getElementById("box-title-label").textContent = MEMORY_BOX_DATA.boxTitle;
+      document.getElementById("box-inside-text").textContent = MEMORY_BOX_DATA.insideNote;
+
+      let boxOpened = false;
+      let topZ = 140;
+      function nextCardZ() {
+        topZ = topZ >= 250 ? 141 : topZ + 1;
+        return topZ;
+      }
+      let zoomedCard = null;
+      let zoomedOrig = null;
+      let isFlipped = false;
+      const polaroidNodes = [];
+
+      // Animasi napas lembut pada prompt kotak sebelum dibuka
+      if (!reducedMotion) {
+        gsap.to(boxPrompt, {
+          y: -4,
+          duration: 1.4,
+          repeat: -1,
+          yoyo: true,
+          ease: "sine.inOut"
+        });
+      }
+
+      /* -----------------------------------------------------------------------
+         BANGUN DOM POLAROID (ADEGAN 2)
+      ----------------------------------------------------------------------- */
+      MEMORY_BOX_DATA.polaroids.forEach((item, index) => {
+        const el = document.createElement("div");
+        el.className = "polaroid";
+        el.dataset.index = String(index);
+        el.innerHTML = `
+          <div class="polaroid-inner">
+            <div class="polaroid-face polaroid-front">
+              <div class="polaroid-tape" style="background:${item.tape}"></div>
+              <div class="polaroid-photo">
+                <img src="${item.image}" alt="${item.caption}" loading="lazy" />
+              </div>
+              <div class="polaroid-caption">${item.caption}</div>
+            </div>
+            <div class="polaroid-face polaroid-back">
+              <div class="polaroid-back-date">${item.date}</div>
+              <p class="polaroid-back-note">${item.note}</p>
+              <div class="polaroid-back-sign">${item.sign}</div>
+            </div>
+          </div>
+        `;
+        polaroidLayer.appendChild(el);
+        polaroidNodes.push(el);
+        bindPolaroidPhysics(el);
+      });
+
+      function computeScatterTargets() {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const maxX = Math.max(70, vw * 0.33);
+        const maxY = Math.max(76, vh * 0.22);
+        return polaroidNodes.map((_, i) => {
+          const angle = (i / polaroidNodes.length) * Math.PI * 2 + 0.35;
+          const radiusFactor = 0.55 + (i % 3) * 0.19;
+          const x = Math.cos(angle) * maxX * radiusFactor + (Math.random() * 24 - 12);
+          const y = Math.sin(angle) * maxY * radiusFactor - 42 + (Math.random() * 18 - 9);
+          const rot = Math.round(Math.random() * 34 - 17);
+          return { x, y, rot };
+        });
+      }
+
+      /* -----------------------------------------------------------------------
+         ADEGAN 1: BUKA KOTAK -> HAMBURAN POLAROID + MUNCUL BUKU & AMPLOP
+      ----------------------------------------------------------------------- */
+      function openMemoryBox() {
+        if (boxOpened) return;
+        boxOpened = true;
+        gsap.killTweensOf(boxPrompt);
+
+        const targets = computeScatterTargets();
+        const tl = gsap.timeline();
+
+        tl.to(boxPrompt, { opacity: 0, y: 10, duration: dur(0.25) })
+          .to(boxLid, {
+            rotateX: 118,
+            y: -26,
+            opacity: 0.15,
+            duration: dur(0.68),
+            ease: "power3.inOut"
+          }, "-=0.1")
+          .to(memoryBox, {
+            scale: 0.72,
+            y: -12,
+            opacity: 0.24,
+            duration: dur(0.55),
+            ease: "power2.out",
+            onComplete: () => {
+              boxStage.style.zIndex = "30";
+              memoryBox.style.pointerEvents = "none";
+            }
+          }, "-=0.25");
+
+        // Polaroid berhamburan keluar dari dalam kotak
+        polaroidNodes.forEach((node, i) => {
+          const t = targets[i];
+          node.classList.add("is-scattered");
+          gsap.set(node, { x: 0, y: 0, scale: 0.35, rotation: 0, opacity: 0, zIndex: nextCardZ() });
+          tl.to(node, {
+            x: t.x,
+            y: t.y,
+            scale: 1,
+            rotation: t.rot,
+            opacity: 1,
+            duration: dur(0.75),
+            ease: "back.out(1.25)"
+          }, 0.42 + i * 0.055);
+        });
+
+        // Munculkan Buku Profil & Amplop Bersegel di sudut meja
+        tl.to([propBook, propEnvelope], {
+          opacity: 1,
+          y: 0,
+          duration: dur(0.55),
+          stagger: 0.1,
+          ease: "back.out(1.4)",
+          onComplete: () => {
+            propBook.classList.add("ready");
+            propEnvelope.classList.add("ready");
+            btnScatter.hidden = false;
+            deskHint.textContent = "Seret & lempar foto · Ketuk untuk perbesar & balik";
+          }
+        }, 0.85);
+      }
+
+      memoryBox.addEventListener("click", openMemoryBox);
+      memoryBox.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") openMemoryBox();
+      });
+
+      btnScatter.addEventListener("click", () => {
+        if (zoomedCard) closeZoomedCard();
+        const targets = computeScatterTargets();
+        polaroidNodes.forEach((node, i) => {
+          const t = targets[i];
+          gsap.to(node, {
+            x: t.x,
+            y: t.y,
+            rotation: t.rot,
+            scale: 1,
+            duration: dur(0.65),
+            ease: "power3.out"
+          });
+        });
+      });
+
+      /* -----------------------------------------------------------------------
+         ADEGAN 2: DRAG, STACK, THROW (FISIKA INERSIA), ZOOM, & 3D FLIP
+      ----------------------------------------------------------------------- */
+      function bindPolaroidPhysics(card) {
+        let dragging = false;
+        let moved = false;
+        let startX = 0;
+        let startY = 0;
+        let origX = 0;
+        let origY = 0;
+        let lastX = 0;
+        let lastY = 0;
+        let lastTime = 0;
+        let vx = 0;
+        let vy = 0;
+
+        card.addEventListener("pointerdown", (e) => {
+          if (!boxOpened) return;
+          if (zoomedCard && zoomedCard !== card) return;
+
+          // Jika sedang mode zoom, ketuk akan membalik 3D
+          if (zoomedCard === card) {
+            e.stopPropagation();
+            flipZoomedCard();
+            return;
+          }
+
+          e.preventDefault();
+          card.setPointerCapture(e.pointerId);
+          gsap.killTweensOf(card);
+
+          dragging = true;
+          moved = false;
+          startX = lastX = e.clientX;
+          startY = lastY = e.clientY;
+          lastTime = performance.now();
+          vx = 0;
+          vy = 0;
+
+          origX = Number(gsap.getProperty(card, "x")) || 0;
+          origY = Number(gsap.getProperty(card, "y")) || 0;
+
+          card.style.zIndex = String(nextCardZ());
+          gsap.to(card, { scale: 1.07, duration: dur(0.16), ease: "power2.out" });
+        });
+
+        card.addEventListener("pointermove", (e) => {
+          if (!dragging) return;
+          const dx = e.clientX - startX;
+          const dy = e.clientY - startY;
+          if (Math.hypot(dx, dy) > 6) moved = true;
+
+          const now = performance.now();
+          const dt = Math.max(8, now - lastTime);
+          vx = (e.clientX - lastX) / dt;
+          vy = (e.clientY - lastY) / dt;
+          lastX = e.clientX;
+          lastY = e.clientY;
+          lastTime = now;
+
+          gsap.set(card, { x: origX + dx, y: origY + dy });
+        });
+
+        function finishDrag(e) {
+          if (!dragging) return;
+          dragging = false;
+          if (card.hasPointerCapture(e.pointerId)) {
+            card.releasePointerCapture(e.pointerId);
+          }
+
+          // Jika hanya tap (tidak diseret) -> Zoom Polaroid ke tengah!
+          if (!moved) {
+            openZoomedCard(card);
+            return;
+          }
+
+          // Lempar dengan fisika inersia + batas aman meja
+          const curX = Number(gsap.getProperty(card, "x")) || 0;
+          const curY = Number(gsap.getProperty(card, "y")) || 0;
+          const curRot = Number(gsap.getProperty(card, "rotation")) || 0;
+
+          const boundX = window.innerWidth * 0.44;
+          const boundY = window.innerHeight * 0.4;
+          const throwX = Math.max(-boundX, Math.min(boundX, curX + vx * 220));
+          const throwY = Math.max(-boundY, Math.min(boundY, curY + vy * 220));
+          const spin = Math.max(-24, Math.min(24, vx * 16));
+
+          gsap.to(card, {
+            x: throwX,
+            y: throwY,
+            rotation: curRot + spin,
+            scale: 1,
+            duration: dur(0.65),
+            ease: "power3.out"
+          });
+        }
+
+        card.addEventListener("pointerup", finishDrag);
+        card.addEventListener("pointercancel", finishDrag);
+      }
+
+      function openZoomedCard(card) {
+        zoomedCard = card;
+        isFlipped = false;
+        zoomedOrig = {
+          x: Number(gsap.getProperty(card, "x")) || 0,
+          y: Number(gsap.getProperty(card, "y")) || 0,
+          rotation: Number(gsap.getProperty(card, "rotation")) || 0
+        };
+
+        card.style.zIndex = "420";
+        zoomBackdrop.classList.add("open");
+        zoomBackdrop.setAttribute("aria-hidden", "false");
+        zoomHintText.textContent = "Ketuk foto untuk membalik & baca catatan · Ketuk luar untuk tutup";
+
+        gsap.to(zoomBackdrop, { opacity: 1, duration: dur(0.28) });
+        const targetScale = window.innerWidth < 500 ? 1.82 : 1.95;
+        gsap.to(card, {
+          x: 0,
+          y: -14,
+          rotation: 0,
+          scale: targetScale,
+          duration: dur(0.45),
+          ease: "power3.out"
+        });
+      }
+
+      function flipZoomedCard() {
+        if (!zoomedCard) return;
+        isFlipped = !isFlipped;
+        const inner = zoomedCard.querySelector(".polaroid-inner");
+        gsap.to(inner, {
+          rotateY: isFlipped ? 180 : 0,
+          duration: dur(0.55),
+          ease: "power2.inOut"
+        });
+        zoomHintText.textContent = isFlipped
+          ? "Ketuk lagi untuk melihat foto · Ketuk luar untuk taruh ke meja"
+          : "Ketuk foto untuk membalik & baca catatan · Ketuk luar untuk tutup";
+      }
+
+      function closeZoomedCard() {
+        if (!zoomedCard || !zoomedOrig) return;
+        const card = zoomedCard;
+        const inner = card.querySelector(".polaroid-inner");
+        const orig = zoomedOrig;
+        zoomedCard = null;
+        isFlipped = false;
+
+        gsap.to(inner, { rotateY: 0, duration: dur(0.35), ease: "power2.out" });
+        gsap.to(zoomBackdrop, {
+          opacity: 0,
+          duration: dur(0.25),
+          onComplete: () => {
+            zoomBackdrop.classList.remove("open");
+            zoomBackdrop.setAttribute("aria-hidden", "true");
+          }
+        });
+        gsap.to(card, {
+          x: orig.x,
+          y: orig.y,
+          rotation: orig.rotation,
+          scale: 1,
+          duration: dur(0.42),
+          ease: "power3.out",
+          onComplete: () => {
+            card.style.zIndex = String(nextCardZ());
+          }
+        });
+      }
+
+      zoomBackdrop.addEventListener("click", closeZoomedCard);
+
+      /* -----------------------------------------------------------------------
+         ADEGAN 3: BUKU KECIL PROFIL ANGGOTA (SWIPE BALIK HALAMAN)
+      ----------------------------------------------------------------------- */
+      const bookModal = document.getElementById("book-modal");
+      const bookPageEl = document.getElementById("book-page");
+      const closeBookBtn = document.getElementById("close-book");
+      const bookPrevBtn = document.getElementById("book-prev");
+      const bookNextBtn = document.getElementById("book-next");
+      let currentMemberIdx = 0;
+      let bookSwipeStartX = 0;
+
+      function renderMember(idx) {
+        const m = MEMORY_BOX_DATA.members[idx];
+        const total = MEMORY_BOX_DATA.members.length;
+        document.getElementById("book-page-counter").textContent =
+          `Halaman ${String(idx + 1).padStart(2, "0")} / ${String(total).padStart(2, "0")}`;
+        document.getElementById("member-index").textContent =
+          `ANGGOTA #${String(idx + 1).padStart(2, "0")}`;
+        document.getElementById("member-year").textContent = m.year;
+        const img = document.getElementById("member-photo");
+        img.src = m.photo;
+        img.alt = m.name;
+        document.getElementById("member-name").textContent = m.name;
+        document.getElementById("member-role").textContent = m.role;
+        document.getElementById("member-quote").textContent = m.quote;
+        document.getElementById("member-tag").textContent = m.tag;
+      }
+
+      function flipBookPage(dir) {
+        const total = MEMORY_BOX_DATA.members.length;
+        const nextIdx = (currentMemberIdx + dir + total) % total;
+        const tl = gsap.timeline();
+        tl.to(bookPageEl, {
+          rotateY: dir > 0 ? -72 : 45,
+          opacity: 0.25,
+          duration: dur(0.24),
+          ease: "power2.in",
+          onComplete: () => {
+            currentMemberIdx = nextIdx;
+            renderMember(currentMemberIdx);
+            gsap.set(bookPageEl, { rotateY: dir > 0 ? 45 : -72 });
+          }
+        }).to(bookPageEl, {
+          rotateY: 0,
+          opacity: 1,
+          duration: dur(0.32),
+          ease: "power2.out"
+        });
+      }
+
+      function openBookModal() {
+        if (zoomedCard) closeZoomedCard();
+        renderMember(currentMemberIdx);
+        bookModal.classList.add("open");
+        bookModal.setAttribute("aria-hidden", "false");
+        gsap.fromTo(bookModal, { opacity: 0 }, { opacity: 1, duration: dur(0.28) });
+        gsap.fromTo(
+          bookPageEl,
+          { scale: 0.86, rotateY: -22, y: 24 },
+          { scale: 1, rotateY: 0, y: 0, duration: dur(0.45), ease: "back.out(1.2)" }
+        );
+      }
+
+      function closeBookModal() {
+        gsap.to(bookModal, {
+          opacity: 0,
+          duration: dur(0.22),
+          onComplete: () => {
+            bookModal.classList.remove("open");
+            bookModal.setAttribute("aria-hidden", "true");
+          }
+        });
+      }
+
+      propBook.addEventListener("click", openBookModal);
+      closeBookBtn.addEventListener("click", closeBookModal);
+      bookModal.addEventListener("click", (e) => {
+        if (e.target === bookModal) closeBookModal();
+      });
+      bookPrevBtn.addEventListener("click", () => flipBookPage(-1));
+      bookNextBtn.addEventListener("click", () => flipBookPage(1));
+
+      // Gesture swipe kiri/kanan di halaman buku
+      bookPageEl.addEventListener("pointerdown", (e) => {
+        bookSwipeStartX = e.clientX;
+      });
+      bookPageEl.addEventListener("pointerup", (e) => {
+        const dx = e.clientX - bookSwipeStartX;
+        if (dx < -38) flipBookPage(1);
+        else if (dx > 38) flipBookPage(-1);
+      });
+
+      /* -----------------------------------------------------------------------
+         ADEGAN 4: AMPLOP BERSEGEL + SURAT PENUTUP DIKETIK HURUF PER HURUF
+      ----------------------------------------------------------------------- */
+      const envelopeModal = document.getElementById("envelope-modal");
+      const closeEnvelopeBtn = document.getElementById("close-envelope");
+      const envelopeScene = document.getElementById("envelope-scene");
+      const envelopeBody = document.getElementById("envelope-body");
+      const envelopeFlap = document.getElementById("envelope-flap");
+      const waxSealBig = document.getElementById("wax-seal-big");
+      const letterPaper = document.getElementById("letter-paper");
+      const letterTyped = document.getElementById("letter-typed");
+      const typingCursor = document.getElementById("typing-cursor");
+      const letterSign = document.getElementById("letter-sign");
+
+      let envelopeOpened = false;
+      let typingTimer = null;
+
+      document.getElementById("letter-date").textContent = MEMORY_BOX_DATA.closingLetter.date;
+      document.getElementById("letter-heading").textContent = MEMORY_BOX_DATA.closingLetter.heading;
+      letterSign.textContent = MEMORY_BOX_DATA.closingLetter.signature;
+
+      function startTypewriter() {
+        if (typingTimer) clearInterval(typingTimer);
+        const fullText = MEMORY_BOX_DATA.closingLetter.body;
+        letterTyped.textContent = "";
+        typingCursor.style.display = "inline-block";
+        gsap.set(letterSign, { opacity: 0, y: 8 });
+
+        if (reducedMotion) {
+          letterTyped.textContent = fullText;
+          typingCursor.style.display = "none";
+          gsap.set(letterSign, { opacity: 1, y: 0 });
+          return;
+        }
+
+        let i = 0;
+        typingTimer = setInterval(() => {
+          letterTyped.textContent += fullText[i];
+          i += 1;
+          if (i >= fullText.length) {
+            clearInterval(typingTimer);
+            typingTimer = null;
+            typingCursor.style.display = "none";
+            gsap.to(letterSign, { opacity: 1, y: 0, duration: 0.6, ease: "power2.out" });
+          }
+        }, 28);
+      }
+
+      function openEnvelopeModal() {
+        if (zoomedCard) closeZoomedCard();
+        envelopeModal.classList.add("open");
+        envelopeModal.setAttribute("aria-hidden", "false");
+
+        if (!envelopeOpened) {
+          envelopeScene.style.display = "block";
+          letterPaper.classList.remove("visible");
+          gsap.set(envelopeFlap, { rotateX: 0 });
+          gsap.set(waxSealBig, { scale: 1, opacity: 1 });
+        }
+
+        gsap.fromTo(envelopeModal, { opacity: 0 }, { opacity: 1, duration: dur(0.28) });
+      }
+
+      function unsealEnvelope() {
+        if (envelopeOpened) return;
+        envelopeOpened = true;
+
+        const tl = gsap.timeline();
+        tl.to(waxSealBig, { scale: 1.3, opacity: 0, duration: dur(0.28), ease: "power2.out" })
+          .to(envelopeFlap, { rotateX: 180, duration: dur(0.55), ease: "power2.inOut" }, "-=0.1")
+          .to(envelopeScene, {
+            y: 26,
+            opacity: 0,
+            duration: dur(0.32),
+            onComplete: () => {
+              envelopeScene.style.display = "none";
+              letterPaper.classList.add("visible");
+              gsap.fromTo(
+                letterPaper,
+                { y: 40, opacity: 0, scale: 0.96 },
+                { y: 0, opacity: 1, scale: 1, duration: dur(0.5), ease: "power3.out" }
+              );
+              startTypewriter();
+            }
+          });
+      }
+
+      function closeEnvelopeModal() {
+        if (typingTimer) {
+          clearInterval(typingTimer);
+          typingTimer = null;
+        }
+        gsap.to(envelopeModal, {
+          opacity: 0,
+          duration: dur(0.22),
+          onComplete: () => {
+            envelopeModal.classList.remove("open");
+            envelopeModal.setAttribute("aria-hidden", "true");
+          }
+        });
+      }
+
+      propEnvelope.addEventListener("click", openEnvelopeModal);
+      envelopeBody.addEventListener("click", unsealEnvelope);
+      closeEnvelopeBtn.addEventListener("click", closeEnvelopeModal);
+      envelopeModal.addEventListener("click", (e) => {
+        if (e.target === envelopeModal) closeEnvelopeModal();
+      });
+
+      /* -----------------------------------------------------------------------
+         MUSIK LATAR NOSTALGIA (WEB AUDIO API — TIDAK OTOMATIS MENYALA)
+      ----------------------------------------------------------------------- */
+      let audioCtx = null;
+      let musicInterval = null;
+      let musicOn = false;
+
+      const CHORD_NOTES = [
+        [261.63, 329.63, 392.0, 493.88], // Cmaj7
+        [220.0, 261.63, 329.63, 392.0],  // Am7
+        [174.61, 220.0, 261.63, 329.63], // Fmaj7
+        [196.0, 246.94, 293.66, 392.0]   // G6
+      ];
+      let chordStep = 0;
+
+      function playWarmChord() {
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const notes = CHORD_NOTES[chordStep % CHORD_NOTES.length];
+        chordStep += 1;
+
+        notes.forEach((freq, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "triangle";
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.0001, now + i * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.032, now + i * 0.14 + 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.14 + 2.4);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + i * 0.14);
+          osc.stop(now + i * 0.14 + 2.5);
+        });
+      }
+
+      btnMusic.addEventListener("click", () => {
+        musicOn = !musicOn;
+        btnMusic.setAttribute("aria-pressed", String(musicOn));
+        btnMusic.classList.toggle("active", musicOn);
+        btnMusic.textContent = musicOn ? "♪ Musik: Nyala" : "♪ Musik: Mati";
+
+        if (musicOn) {
+          const AudioCtor = window.AudioContext || window.webkitAudioContext;
+          if (!audioCtx && AudioCtor) audioCtx = new AudioCtor();
+          if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+          playWarmChord();
+          musicInterval = setInterval(playWarmChord, 2600);
+        } else if (musicInterval) {
+          clearInterval(musicInterval);
+          musicInterval = null;
+        }
+      });
+    });
+  </script>
+</body>
+</html>

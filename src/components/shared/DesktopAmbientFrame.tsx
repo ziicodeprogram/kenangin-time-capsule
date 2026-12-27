@@ -4,12 +4,14 @@ import type { ThemePaletteTokens } from "@/lib/themes";
 interface DesktopAmbientFrameProps {
   coverUrl: string | null;
   palette: ThemePaletteTokens;
+  embedded?: boolean;
   children: React.ReactNode;
 }
 
 export function DesktopAmbientFrame({
   coverUrl,
   palette,
+  embedded = false,
   children,
 }: DesktopAmbientFrameProps) {
   const themeVars = {
@@ -20,6 +22,17 @@ export function DesktopAmbientFrame({
     "--theme-accent": palette.accent,
     "--theme-border": palette.border,
   } as CSSProperties;
+
+  if (embedded) {
+    return (
+      <div
+        style={themeVars}
+        className="relative w-full overflow-x-clip bg-[var(--theme-bg)] text-[var(--theme-text)]"
+      >
+        {children}
+      </div>
+    );
+  }
 
   return (
     <div
